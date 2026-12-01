@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-fs="100">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>这一班｜校园环保志愿活动现场执行卡</title>
+<style>
+/* ===== 设计变量：取自 OpenDesign《交接簿》设计系统 ===== */
+:root {
+  --paper: #f2f0e9;
+  --paper-raised: #f8f6f0;
+  --paper-deep: #e6e1d4;
+  --paper-shadow: #d7d1c2;
+  --ink: #191a17;
+  --ink-2: #34352f;
+  --muted: #5f6057;
+  --faint: #78786f;
+  --line: #c9c3b5;
+  --line-strong: #8e897d;
+  --accent: #d85a2f;
+  --accent-deep: #9f371e;
+  --accent-soft: #f2cbbd;
+  --danger: #982d26;
+  --danger-soft: #edd3cf;
+  --success: #356047;
+  --success-soft: #d5e1d6;
+  --info: #3c5760;
+  --info-soft: #d7e0e2;
+  --yellow: #e4bd4f;
+  --yellow-soft: #f1e4b9;
+  --focus: #1f4d5a;
+  --focus-on-dark: #f2c14e;
+
+  --font-display: "Bahnschrift", "DIN Alternate", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
+
+  --fs-xs: 0.6875rem;
+  --fs-sm: 0.75rem;
+  --fs-copy: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: 2.25rem;
+
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px;
+  --s7: 32px; --s8: 40px; --s9: 48px; --s10: 64px; --s11: 80px;
+
+  --r: 2px;
+  --r-lg: 4px;
+  --shadow-sheet: 5px 5px 0 rgba(25, 26, 23, 0.12), 0 0 0 1px var(--line-strong);
+  --shadow-modal: 10px 10px 0 rgba(25, 26, 23, 0.28), 0 0 0 1px var(--ink);
+  --shadow-hard: 4px 4px 0 rgba(25, 26, 23, 0.18);
+}
+
+* { box-sizing: border-box; }
+
+/* hidden 属性优先于组件自身的 display 规则 */
+[hidden] { display: none !important; }
+
+html { font-size: 100%; }
+html[data-fs="112"] { font-size: 112%; }
+html[data-fs="124"] { font-size: 124%; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--yellow); color: var(--ink); }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ===== 排版 ===== */
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; margin: 0; }
+.display { font-size: clamp(2.25rem, 4.2vw, 3.375rem); line-height: 1.05; letter-spacing: -0.01em; }
+.section-title { font-size: var(--fs-xl); margin: var(--s9) 0 var(--s4); }
+.small { font-size: var(--fs-sm); line-height: 1.6; }
+.micro { font-size: var(--fs-xs); line-height: 1.45; }
+.mono { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; }
+.muted { color: var(--muted); }
+
+/* ===== 图标 ===== */
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.od-icon {
+  width: var(--od-icon-size, 20px);
+  height: var(--od-icon-size, 20px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  flex: none;
+}
+.icon-18 { --od-icon-size: 18px; }
+.icon-20 { --od-icon-size: 20px; }
+.icon-24 { --od-icon-size: 24px; }
+
+/* ===== 布局骨架 ===== */
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 200;
+  padding: 10px 14px;
+  background: var(--ink); color: var(--paper);
+  border: 1px solid var(--paper);
+  transform: translateY(-160%);
+  transition: transform 180ms ease-out;
+}
+.skip-link:focus { transform: translateY(0); }
+
+.site-header {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line-strong);
+}
+.header-inner {
+  max-width: 1200px; margin: 0 auto;
+  height: 56px; padding: 0 var(--s5);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+}
+.brand {
+  display: flex; align-items: center; gap: var(--s2);
+  color: var(--ink); text-decoration: none; min-height: 44px;
+}
+.brand-name { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); }
+.brand-sub { font-size: var(--fs-sm); color: var(--muted); display: none; }
+.header-actions { display: flex; gap: var(--s1); }
+
+main {
+  flex: 1;
+  width: 100%; max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--s6) var(--s5) var(--s9);
+}
+
+.site-footer {
+  border-top: 1px solid var(--line-strong);
+  padding: var(--s5);
+  background: var(--paper-deep);
+}
+.footer-inner { max-width: 1200px; margin: 0 auto; }
+
+@media (min-width: 769px) {
+  .header-inner { height: 72px; }
+  .brand-sub { display: inline; }
+  main { padding: var(--s9) var(--s8) var(--s10); }
+}
+
+/* ===== 按钮 ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 44px; padding: 10px 18px;
+  background: var(--paper-raised);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  font-family: var(--font-body);
+  font-size: var(--fs-copy);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 160ms ease-out, transform 120ms ease-out;
+}
+.btn .od-icon { --od-icon-size: 18px; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.secondary { background: transparent; border-color: var(--line-strong); }
+.btn.danger { background: var(--danger); color: var(--paper); border-color: var(--danger); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled {
+  background: var(--paper-deep); color: var(--muted);
+  border-color: var(--line); cursor: not-allowed; transform: none;
+}
+@media (hover: hover) {
+  .btn:hover { background: var(--paper-deep); }
+  .btn.primary:hover { background: var(--ink-2); }
+  .btn.danger:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+}
+
+.tertiary {
+  background: none; border: none; padding: 8px 4px; min-height: 44px;
+  font: 700 var(--fs-copy) var(--font-body);
+  color: var(--ink); text-decoration: underline; cursor: pointer;
+}
+.tertiary:hover { color: var(--accent-deep); }
+.risk-link { color: var(--danger); }
+
+.icon-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 10px;
+  background: none; border: 1px solid transparent; border-radius: var(--r);
+  font: 400 var(--fs-copy) var(--font-body);
+  color: var(--ink); cursor: pointer;
+}
+.icon-btn:hover { border-color: var(--line-strong); background: var(--paper-raised); }
+.icon-btn .icon-btn-label { display: none; }
+@media (min-width: 769px) {
+  .icon-btn .icon-btn-label { display: inline; }
+}
+
+/* ===== 纸张卡片 ===== */
+.paper {
+  background: var(--paper-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* ===== 首页 ===== */
+.home-hero { display: grid; gap: var(--s6); align-items: start; margin-top: var(--s5); }
+@media (min-width: 1100px) {
+  .home-hero { grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.72fr); gap: var(--s6); margin-top: var(--s9); }
+}
+.demo-tag {
+  display: inline-block; margin: 0 0 var(--s4);
+  font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em;
+  color: var(--muted);
+  border: 1px solid var(--line); border-radius: 1px;
+  background: var(--paper-raised); padding: 3px 7px;
+}
+.hero-sub { max-width: 62ch; margin: var(--s4) 0 0; font-size: var(--fs-md); }
+.hero-meta { color: var(--muted); font-size: var(--fs-sm); margin: var(--s4) 0 0; }
+
+.status-card { padding: var(--s6); display: grid; gap: var(--s3); }
+.status-card .mono { color: var(--muted); }
+.status-title { font-size: var(--fs-lg); }
+.status-card .btn { justify-self: start; }
+.scale-demo { display: flex; gap: 3px; margin-top: var(--s2); }
+.scale-demo span { flex: 1; height: 6px; border-radius: 1px; background: var(--line); }
+.scale-demo span.done { background: var(--ink); }
+
+.stale-banner {
+  margin: var(--s7) 0 0; padding: var(--s4) var(--s5);
+  background: var(--yellow-soft);
+  border-top: 2px solid var(--yellow);
+  border-bottom: 1px solid var(--line-strong);
+  display: grid; gap: var(--s3);
+}
+.stale-banner .stale-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+
+.station-grid { display: grid; gap: var(--s4); }
+@media (min-width: 720px) { .station-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .station-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.station-card {
+  position: relative;
+  display: block; padding: var(--s6) var(--s5) var(--s5); min-height: 180px;
+  background: var(--paper-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sheet);
+  color: var(--ink); text-decoration: none;
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+.station-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 4px; background: var(--accent);
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
+}
+.station-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 rgba(25, 26, 23, 0.14), 0 0 0 1px var(--line-strong); }
+.station-no { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); letter-spacing: 0.08em; }
+.station-name { font-size: var(--fs-lg); margin: var(--s2) 0 var(--s1); }
+.station-place { color: var(--muted); font-size: var(--fs-sm); margin: 0; }
+.station-state {
+  margin-top: var(--s4); font-size: var(--fs-copy); font-weight: 700; color: var(--accent-deep);
+}
+.station-card.is-active .station-state { color: var(--ink); }
+.station-card.is-active::after {
+  content: ""; position: absolute; right: var(--s4); top: var(--s4);
+  width: 8px; height: 8px; background: var(--accent);
+}
+
+.confirm-line { color: var(--muted); font-size: var(--fs-sm); margin: var(--s6) 0 0; }
+
+/* ===== 执行页 ===== */
+.run-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.run-meta {
+  display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4);
+  color: var(--muted); font-size: var(--fs-sm); margin-left: auto;
+}
+
+.run-layout { display: grid; gap: var(--s6); margin-top: var(--s6); }
+@media (min-width: 1100px) { .run-layout { grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.68fr); gap: var(--s6); } }
+
+.step-scale { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
+.scale-bar { display: flex; gap: 3px; }
+.scale-bar span { flex: 1; height: 6px; background: var(--line); position: relative; }
+.scale-bar span.done { background: var(--ink); }
+.scale-bar span.cur { background: var(--ink); }
+.scale-bar span.cur::after {
+  content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--accent);
+}
+
+.step-card { padding: var(--s6); }
+.step-kicker {
+  font-family: var(--font-mono); font-size: var(--fs-xs);
+  color: var(--muted); letter-spacing: 0.08em; margin: 0 0 var(--s3);
+}
+.step-title { font-size: var(--fs-xl); line-height: 1.2; outline: none; }
+.step-action { margin: var(--s3) 0 0; max-width: 60ch; font-size: var(--fs-md); }
+
+.checklist { list-style: none; margin: var(--s6) 0 0; padding: 0; display: grid; gap: var(--s3); }
+.checklist li {
+  position: relative; padding-left: 30px;
+  padding-bottom: var(--s3); border-bottom: 1px solid var(--line);
+}
+.checklist li::before {
+  content: ""; position: absolute; left: 0; top: 3px;
+  width: 16px; height: 16px;
+  border: 2px solid var(--ink); border-radius: 1px;
+}
+.checklist li:last-child { border-bottom: none; }
+
+.safety {
+  margin-top: var(--s6); padding: var(--s4) var(--s5);
+  background: var(--success-soft);
+  border-left: 3px solid var(--success);
+}
+.safety.danger { background: var(--danger-soft); border-left-color: var(--danger); }
+.safety-title { font-weight: 700; margin: 0; font-size: var(--fs-copy); }
+.safety.danger .safety-title { color: var(--danger); }
+.safety p { margin: var(--s1) 0 0; font-size: var(--fs-copy); }
+
+.step-card.anim { animation: stepIn 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes stepIn { from { opacity: 0; transform: translateX(-8px); } }
+
+.run-actions {
+  position: sticky; bottom: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); align-items: stretch;
+  padding: var(--s3) 0 calc(var(--s3) + env(safe-area-inset-bottom));
+  margin-top: var(--s6);
+  background: var(--paper);
+  border-top: 1px solid var(--line-strong);
+}
+.run-actions .btn { width: 100%; }
+.run-actions .btn.grow-2 { grid-column: 1 / -1; }
+@media (min-width: 769px) {
+  .run-actions {
+    position: static; background: none; border-top: none;
+    display: flex; flex-wrap: wrap; gap: var(--s3);
+    padding: var(--s6) 0 0; margin-top: 0;
+  }
+  .run-actions .btn { width: auto; flex: 0 1 auto; }
+  .run-actions .btn.grow-2 { flex: 1 1 220px; }
+}
+
+.end-shift-row { margin-top: var(--s4); }
+@media (min-width: 769px) { .end-shift-row { margin-top: var(--s2); } }
+
+@media (max-width: 768px) {
+  #view-run { padding-bottom: 140px; }
+}
+
+.run-side { display: grid; gap: var(--s4); align-content: start; }
+.side-card { padding: var(--s5); display: grid; gap: var(--s2); }
+.side-card h2 { font-size: var(--fs-lg); }
+.side-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s4); font-size: var(--fs-copy); }
+.side-card dt { color: var(--muted); }
+.side-card dd { margin: 0; font-weight: 700; }
+.side-note { color: var(--muted); font-size: var(--fs-xs); margin: 0; }
+
+/* ===== 交接卡 ===== */
+.handoff-wrap { max-width: 760px; margin: 0 auto; display: grid; gap: var(--s6); }
+.handoff-paper { padding: var(--s7) var(--s6); position: relative; }
+.handoff-paper .mono { color: var(--muted); }
+.ho-title { font-size: var(--fs-xl); margin-top: var(--s2); }
+.stamp {
+  position: absolute; right: var(--s5); top: var(--s6);
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 7px;
+  color: var(--accent-deep); border: 1px solid currentColor; border-radius: 1px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.04em; line-height: 1.2;
+  transform: rotate(-4deg);
+}
+.stamp::before { content: ""; width: 5px; height: 5px; background: currentColor; }
+
+.ho-next {
+  margin-top: var(--s6); padding: var(--s5);
+  background: var(--info-soft);
+  border-left: 3px solid var(--info);
+}
+.ho-label {
+  margin: 0; font-family: var(--font-mono); font-size: var(--fs-xs);
+  font-weight: 700; letter-spacing: 0.08em; color: var(--info);
+}
+.ho-first { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.25; margin: var(--s2) 0 0; }
+.ho-next.is-risk { background: var(--danger-soft); border-left-color: var(--danger); }
+.ho-next.is-risk .ho-label { color: var(--danger); }
+.ho-next.is-risk .ho-first { color: var(--danger); }
+.ho-first-sub { margin: var(--s2) 0 0; color: var(--ink-2); font-size: var(--fs-copy); }
+
+.ho-issues { margin-top: var(--s6); }
+.ho-issues h2 { font-size: var(--fs-lg); margin-bottom: var(--s2); }
+.ho-issues ol { list-style: none; margin: 0; padding: 0; }
+.ho-issues li {
+  display: flex; align-items: baseline; gap: var(--s3);
+  padding: var(--s3) 0; border-bottom: 1px solid var(--line);
+  font-size: var(--fs-copy);
+}
+.ho-issues .no { font-family: var(--font-mono); color: var(--muted); font-size: var(--fs-xs); }
+.ho-issues .t { flex: 1; font-weight: 700; }
+.ho-issues li.blocker .t { color: var(--danger); }
+.ho-issues li.warning .t { color: var(--accent-deep); }
+.ho-issues .time { font-family: var(--font-mono); color: var(--muted); font-size: var(--fs-xs); }
+.ho-empty { color: var(--muted); margin: var(--s2) 0 0; font-size: var(--fs-copy); }
+
+.ho-progress { margin-top: var(--s6); font-size: var(--fs-copy); font-weight: 700; }
+.handoff-paper footer { margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--line-strong); }
+.handoff-paper footer p { margin: var(--s1) 0; color: var(--muted); font-size: var(--fs-xs); }
+
+.handoff-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.handoff-actions .btn.primary { padding: 10px 28px; }
+
+/* ===== 弹窗 ===== */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  overflow-y: auto;
+  background: var(--paper-raised);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-modal);
+}
+dialog::backdrop { background: rgba(25, 26, 23, 0.58); }
+dialog[open] { animation: dlgIn 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes dlgIn { from { opacity: 0; transform: translateY(12px); } }
+@media (max-width: 768px) {
+  dialog {
+    position: fixed; inset: auto 0 0 0; margin: 0;
+    width: 100%; max-width: 100%; max-height: 88vh;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    border-bottom: none;
+  }
+}
+.dlg-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4);
+  padding: var(--s5) var(--s6) var(--s3);
+  border-bottom: 2px solid var(--ink);
+  position: sticky; top: 0; background: var(--paper-raised); z-index: 2;
+}
+.dlg-head h2 { font-size: var(--fs-xl); line-height: 1.1; }
+.dlg-close {
+  background: none; border: 1px solid transparent; border-radius: var(--r);
+  min-width: 44px; min-height: 44px;
+  display: inline-grid; place-items: center;
+  color: var(--muted); cursor: pointer;
+}
+.dlg-close:hover { border-color: var(--line-strong); color: var(--ink); }
+.dlg-body { padding: var(--s5) var(--s6); }
+.dlg-foot {
+  padding: var(--s4) var(--s6) calc(var(--s5) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-strong);
+  display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap;
+}
+.dlg-foot .count { margin: 0 auto 0 0; color: var(--muted); font-size: var(--fs-copy); }
+.dlg-note { color: var(--muted); font-size: var(--fs-sm); margin: var(--s4) 0 var(--s5); }
+
+/* 异常选项 */
+.issue-list { display: grid; gap: var(--s3); }
+@media (min-width: 769px) { .issue-list { grid-template-columns: repeat(2, 1fr); } }
+.issue-opt {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s3); align-items: baseline;
+  text-align: left; padding: var(--s4) var(--s5);
+  background: var(--paper-raised); border: 1px solid var(--line-strong); border-radius: var(--r);
+  font: 400 var(--fs-copy) var(--font-body); color: var(--ink); cursor: pointer;
+  position: relative;
+}
+.issue-opt:hover { border-color: var(--ink); }
+.issue-opt .issue-name { font-weight: 700; }
+.issue-opt .issue-impact { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-xs); }
+.issue-opt.sel { background: var(--success-soft); border-color: var(--ink); }
+.issue-opt.sel::after {
+  content: ""; position: absolute; right: var(--s4); top: var(--s4);
+  width: 8px; height: 8px; background: var(--ink);
+}
+.issue-opt.recorded { cursor: not-allowed; opacity: 0.6; }
+.issue-opt.recorded::after {
+  content: "✓"; position: absolute; right: var(--s4); top: var(--s3);
+  color: var(--success); font-weight: 700;
+}
+.recorded-tag {
+  position: absolute; right: var(--s4); top: var(--s3);
+  font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 1px; padding: 1px 5px;
+}
+.issue-opt .tag {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.04em; padding: 1px 6px; border-radius: 1px;
+  border: 1px solid currentColor; color: var(--muted);
+}
+.issue-opt .tag.blocker { color: var(--danger); }
+.issue-opt .tag.warning { color: var(--accent-deep); }
+
+.open-issues { margin-top: var(--s5); }
+.open-issues h3 { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.open-issue {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s3) 0; border-bottom: 1px solid var(--line);
+}
+.open-issue .t { flex: 1; font-weight: 700; font-size: var(--fs-copy); }
+.open-issue .btn { min-height: 36px; padding: 6px 12px; font-size: var(--fs-xs); }
+
+/* 帮助 */
+.help-list { display: grid; gap: var(--s2); }
+.help-list details {
+  border: 1px solid var(--line-strong); border-radius: var(--r);
+  background: var(--paper-raised);
+}
+.help-list summary {
+  padding: var(--s4) var(--s5); cursor: pointer; font-weight: 700;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  list-style: none; min-height: 44px;
+}
+.help-list summary::-webkit-details-marker { display: none; }
+.help-list summary::after { content: "+"; color: var(--accent-deep); font-size: var(--fs-md); }
+.help-list details[open] summary::after { content: "−"; }
+.help-list .help-body { padding: 0 var(--s5) var(--s4); font-size: var(--fs-copy); }
+.help-body p { margin: 0 0 var(--s2); }
+.help-body .stop { color: var(--danger); font-weight: 700; }
+
+/* 设置 */
+.fieldset { border: none; margin: 0 0 var(--s5); padding: 0; }
+.fieldset legend { font-weight: 700; padding: 0; margin-bottom: var(--s3); }
+.seg-group { display: flex; border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; width: fit-content; }
+.seg-group label { position: relative; }
+.seg-group input { position: absolute; opacity: 0; inset: 0; }
+.seg-group span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 88px; min-height: 44px; padding: 0 var(--s4);
+  font-size: var(--fs-copy); cursor: pointer;
+  border-right: 1px solid var(--ink);
+}
+.seg-group label:last-child span { border-right: none; }
+.seg-group input:checked + span { background: var(--ink); color: var(--paper); font-weight: 700; }
+.seg-group input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.switch { position: relative; display: inline-block; width: 52px; min-height: 44px; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.switch .track {
+  position: absolute; left: 6px; right: 6px; top: 50%; transform: translateY(-50%);
+  height: 28px; border-radius: 1px; background: var(--paper-deep);
+  border: 1px solid var(--line-strong);
+  transition: background 160ms ease-out;
+}
+.switch .track::after {
+  content: ""; position: absolute; left: 3px; top: 3px;
+  width: 20px; height: 20px; background: var(--ink);
+  transition: transform 160ms ease-out;
+}
+.switch input:checked + .track { background: var(--ink); border-color: var(--ink); }
+.switch input:checked + .track::after { transform: translateX(20px); background: var(--paper); }
+.switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Toast */
+#toast[hidden] { display: none; }
+#toast {
+  position: fixed; z-index: 90;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--s6) + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: var(--s2);
+  padding: 12px 18px;
+  background: var(--ink); color: var(--paper);
+  border: 1px solid var(--ink); border-radius: var(--r);
+  box-shadow: var(--shadow-hard);
+  font-size: var(--fs-sm); line-height: 1.45;
+  max-width: calc(100vw - 32px);
+}
+@media (min-width: 769px) { #toast { bottom: var(--s6); } }
+#toast.error { background: var(--danger); border-color: var(--danger); }
+
+/* 高对比度 */
+body.hc {
+  --paper: #FFFFFF; --paper-raised: #FFFFFF; --paper-deep: #F0F0F0; --paper-shadow: #000000;
+  --ink: #000000; --ink-2: #000000; --muted: #333333; --faint: #333333;
+  --line: #000000; --line-strong: #000000;
+  --accent: #8F2A08; --accent-deep: #6E2006; --accent-soft: #FFE8DE;
+  --danger: #8F1D14; --danger-soft: #FFE9E6;
+  --success: #14532D; --success-soft: #E4F1E7;
+  --info: #10323A; --info-soft: #E2EDF0;
+  --yellow: #6B5200; --yellow-soft: #FFF4CC;
+  --focus: #000000; --focus-on-dark: #FFFFFF;
+  --shadow-sheet: none; --shadow-modal: none; --shadow-hard: none;
+}
+body.hc .paper, body.hc .station-card, body.hc .btn.secondary,
+body.hc .issue-opt, body.hc .help-list details, body.hc dialog,
+body.hc .seg-group { border-width: 2px; }
+body.hc .station-card::before { background: var(--ink); }
+
+/* 减少动画 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 打印 */
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  .no-print, .site-header, .site-footer, dialog, #toast, .skip-link { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; font-size: 10.5pt; }
+  main { padding: 0; max-width: none; }
+  .paper, .handoff-paper { border: none; box-shadow: none; background: #fff; }
+  .handoff-wrap { max-width: none; }
+  .stamp { color: #000; border-color: #000; }
+  .ho-next { background: #fff; border: 1px solid #000; }
+  .ho-next.is-risk .ho-label, .ho-next.is-risk .ho-first,
+  .ho-issues li.blocker .t, .ho-issues li.warning .t { color: #000; }
+  .safety { background: #fff; border-left: 2px solid #000; }
+}
+
+</style>
+</head>
+<body data-view="home">
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 28 28"><rect x="3" y="7" width="13" height="17" rx="1"/><path d="M11 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H11z"/><path d="M14.5 12.5h5m0 0-2-2m2 2-2 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8M14 5v4M8 15v4"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3zM12 9v5M12 17h.01"/></symbol>
+</svg>
+<a class="skip-link no-print" href="#main">跳到主要内容</a>
+
+<header class="site-header no-print">
+  <div class="header-inner">
+    <a href="#home" class="brand" data-action="go-home" aria-label="这一班，返回首页">
+      <svg class="od-icon icon-24" aria-hidden="true"><use href="#i-logo"></use></svg>
+      <span class="brand-name">这一班</span>
+      <span class="brand-sub">校园环保志愿 · 现场执行卡</span>
+    </a>
+    <div class="header-actions">
+      <button type="button" id="btn-help" class="icon-btn" data-action="open-help" aria-haspopup="dialog">
+        <svg class="od-icon icon-20" aria-hidden="true"><use href="#i-info"></use></svg>
+        <span class="icon-btn-label">现场帮助</span>
+      </button>
+      <button type="button" id="btn-settings" class="icon-btn" data-action="open-settings" aria-haspopup="dialog">
+        <svg class="od-icon icon-20" aria-hidden="true"><use href="#i-settings"></use></svg>
+        <span class="icon-btn-label">阅读设置</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- 首页 -->
+  <section id="view-home" aria-labelledby="home-title">
+    <div class="home-hero">
+      <div class="hero-copy">
+        <p class="demo-tag" id="activity-label"></p>
+        <h1 class="display" id="home-title">让下一班，<br>接住这一班。</h1>
+        <p class="hero-sub">一次只看一个动作。换班时，只交接未结事项和下一班首先要做的事。</p>
+        <p class="hero-meta">离线可用 · 无需登录 · 数据只保存在当前设备</p>
+      </div>
+      <aside class="paper status-card" id="status-card" aria-label="当前班次状态"></aside>
+    </div>
+
+    <div id="stale-slot"></div>
+
+    <h2 class="section-title">先选你负责的岗位</h2>
+    <div class="station-grid" id="station-grid"></div>
+    <p class="confirm-line">类别、路线和物资去向以现场负责人核定为准。</p>
+  </section>
+
+  <!-- 执行页 -->
+  <section id="view-run" hidden aria-labelledby="step-title">
+    <div class="run-top">
+      <button type="button" class="tertiary" data-action="go-home">← 返回首页</button>
+      <div class="run-meta">
+        <span id="run-station-label"></span>
+        <span id="run-shift-label"></span>
+        <span id="run-save" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="run-layout">
+      <div class="run-main">
+        <div class="step-scale" aria-hidden="false">
+          <span class="mono muted" id="step-counter"></span>
+          <div class="scale-bar" id="scale-bar" aria-hidden="true"></div>
+        </div>
+        <article class="paper step-card" id="step-card" aria-label="当前动作卡">
+          <p class="step-kicker" id="step-kicker"></p>
+          <h1 class="step-title" id="step-title" tabindex="-1"></h1>
+          <p class="step-action" id="step-action"></p>
+          <ul class="checklist" id="step-checklist"></ul>
+          <div class="safety" id="step-safety">
+            <p class="safety-title">安全边界</p>
+            <p id="step-safety-text"></p>
+          </div>
+        </article>
+        <p class="end-shift-row">
+          <button type="button" class="tertiary risk-link" data-action="end-shift">结束这一班，生成交接卡</button>
+        </p>
+        <div class="run-actions no-print" id="run-actions">
+          <button type="button" class="btn secondary" id="btn-prev" data-action="prev-step">← 上一步</button>
+          <button type="button" class="btn secondary" id="btn-issue" data-action="open-issues" aria-haspopup="dialog">记下未结事项</button>
+          <button type="button" class="btn primary grow-2" id="btn-next" data-action="next-step">这一步完成 →</button>
+        </div>
+      </div>
+      <aside class="run-side" aria-label="班次摘要与帮助">
+        <div class="paper side-card" id="shift-summary"></div>
+        <p class="side-note">类别、路线和物资去向以现场负责人核定为准。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 交接卡页 -->
+  <section id="view-handoff" hidden aria-labelledby="ho-title">
+    <div class="handoff-wrap">
+      <article class="paper handoff-paper" id="handoff-paper">
+        <p class="mono" id="ho-activity">校园旧物回收日 · 虚构演示</p>
+        <h1 class="ho-title" id="ho-title"></h1>
+        <span class="stamp">待接手</span>
+        <div class="ho-next" id="ho-next">
+          <p class="ho-label">下一班先做</p>
+          <p class="ho-first" id="ho-first"></p>
+          <p class="ho-first-sub" id="ho-first-sub"></p>
+        </div>
+        <div class="ho-issues" id="ho-issues"></div>
+        <div class="ho-progress" id="ho-progress"></div>
+        <footer>
+          <p id="ho-updated"></p>
+          <p>本卡只保存在当前设备，不上传、不收集个人信息。</p>
+          <p>类别、路线和物资去向以现场负责人核定为准。</p>
+        </footer>
+      </article>
+      <div class="handoff-actions no-print">
+        <button type="button" class="btn primary" id="btn-accept" data-action="accept-handoff">我接手这一班</button>
+        <button type="button" class="btn secondary" data-action="print">
+          <svg class="od-icon icon-20" aria-hidden="true"><use href="#i-print"></use></svg>
+          打印交接卡
+        </button>
+        <button type="button" class="btn secondary" data-action="copy">
+          <svg class="od-icon icon-20" aria-hidden="true"><use href="#i-copy"></use></svg>
+          复制交接摘要
+        </button>
+        <button type="button" class="btn danger" id="btn-clear" data-action="clear-records">清除本机记录</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer no-print">
+  <div class="footer-inner">
+    <p class="micro muted" id="footer-disclaimer" style="margin:0"></p>
+    <p class="micro muted" style="margin:0">数据只保存在当前设备，不上传、不收集姓名、电话或证件信息。类别、路线和物资去向以现场负责人核定为准。</p>
+  </div>
+</footer>
+
+<!-- 未结事项弹窗 -->
+<dialog id="dlg-issues" aria-labelledby="dlg-issues-title">
+  <div class="dlg-head">
+    <h2 id="dlg-issues-title">有哪件事需要下一班知道？</h2>
+    <button type="button" class="dlg-close" data-action="close-issues" aria-label="关闭未结事项弹窗"><svg class="od-icon icon-20" aria-hidden="true"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="dlg-body">
+    <p class="dlg-note">只记录现场事项，不填写姓名、电话或证件信息。同一类事项只记录一次。</p>
+    <div class="issue-list" id="issue-options"></div>
+    <div class="open-issues" id="open-issues" hidden></div>
+  </div>
+  <div class="dlg-foot">
+    <p class="count" id="issue-count"></p>
+    <button type="button" class="btn secondary" data-action="close-issues">先不记录</button>
+    <button type="button" class="btn primary" data-action="save-issues">保存未结事项</button>
+  </div>
+</dialog>
+
+<!-- 现场帮助弹窗 -->
+<dialog id="dlg-help" aria-labelledby="dlg-help-title">
+  <div class="dlg-head">
+    <h2 id="dlg-help-title">现场卡住了？</h2>
+    <button type="button" class="dlg-close" data-action="close-help" aria-label="关闭帮助弹窗"><svg class="od-icon icon-20" aria-hidden="true"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="dlg-body">
+    <p class="dlg-note">帮助只提供停止、核实和寻找负责人等操作，不提供专业环保或安全判断。</p>
+    <div class="help-list">
+      <details>
+        <summary>不知道岗位在哪里</summary>
+        <div class="help-body">
+          <p>先回到签到处或入口，向现场负责人确认岗位位置，再开始执行。</p>
+          <p class="stop">不要凭记忆猜测位置，未确认前不要开始值班。</p>
+        </div>
+      </details>
+      <details>
+        <summary>物品类别不确定</summary>
+        <div class="help-body">
+          <p>把物品放在待确认区，并使用「记下未结事项」记录。</p>
+          <p class="stop">不确定的物品不要自行分类，等待负责人确认。</p>
+        </div>
+      </details>
+      <details>
+        <summary>工具或物资不足</summary>
+        <div class="help-body">
+          <p>先向现场负责人报告缺少的物资，等待补充。</p>
+          <p class="stop">不要用不合适的替代品凑合处理。</p>
+        </div>
+      </details>
+      <details>
+        <summary>现场负责人不在</summary>
+        <div class="help-body">
+          <p>停止需要确认的操作，在岗位原地等待，或联系活动组织者。</p>
+          <p class="stop">不要代替负责人做出判断或移动不明物品。</p>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button type="button" class="btn secondary" data-action="close-help">知道了</button>
+  </div>
+</dialog>
+
+<!-- 阅读设置弹窗 -->
+<dialog id="dlg-settings" aria-labelledby="dlg-settings-title">
+  <div class="dlg-head">
+    <h2 id="dlg-settings-title">阅读设置</h2>
+    <button type="button" class="dlg-close" data-action="close-settings" aria-label="关闭阅读设置弹窗"><svg class="od-icon icon-20" aria-hidden="true"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="dlg-body">
+    <fieldset class="fieldset">
+      <legend>字号</legend>
+      <div class="seg-group" role="radiogroup" aria-label="字号">
+        <label><input type="radio" name="font-scale" value="100"><span>标准</span></label>
+        <label><input type="radio" name="font-scale" value="112"><span>较大</span></label>
+        <label><input type="radio" name="font-scale" value="124"><span>特大</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="fieldset">
+      <legend>高对比度</legend>
+      <div class="switch-row">
+        <span id="hc-desc">加粗边框、提高文字对比度</span>
+        <span class="switch">
+          <input type="checkbox" id="hc-toggle" aria-describedby="hc-desc">
+          <span class="track" aria-hidden="true"></span>
+        </span>
+      </div>
+    </fieldset>
+  </div>
+  <div class="dlg-foot">
+    <p class="count">设置只保存在当前设备。</p>
+    <button type="button" class="btn secondary" data-action="close-settings">完成</button>
+  </div>
+</dialog>
+
+<!-- 确认弹窗 -->
+<dialog id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <div class="dlg-head">
+    <h2 id="dlg-confirm-title">请确认</h2>
+  </div>
+  <div class="dlg-body">
+    <p id="dlg-confirm-message" style="margin:0"></p>
+  </div>
+  <div class="dlg-foot">
+    <button type="button" class="btn secondary" data-action="cancel-confirm">取消</button>
+    <button type="button" class="btn danger" id="dlg-confirm-btn" data-action="confirm-ok">确认</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+
+/* ================= CONFIG：运行时配置 =================
+   活动信息、班次表与岗位位置由后端 /api/config 下发；取不到时用内置默认值，
+   并把最近一次成功下发的结果缓存在本地，保证离线与 file:// 打开仍可用。 */
+const DEFAULT_CONFIG = {
+  activity: {
+    name: "校园旧物回收日",
+    tagline: "虚构演示",
+    disclaimer: "本页为「校园旧物回收日」虚构演示，不构成真实环保、安全或政策建议。"
+  },
+  shifts: [
+    { id: "morning", label: "上午班", fromHour: 0, toHour: 12 },
+    { id: "afternoon", label: "下午班", fromHour: 12, toHour: 18 },
+    { id: "temporary", label: "临时顶班", fromHour: 18, toHour: 24 }
+  ],
+  stations: {
+    entry: { place: "活动入口 · 签到区旁" },
+    sorting: { place: "分类回收区" },
+    storage: { place: "物资暂存区" }
+  }
+};
+
+let CONFIG = DEFAULT_CONFIG;
+
+function mergeConfig(base, extra) {
+  const out = Object.assign({}, base);
+  if (!extra || typeof extra !== "object") return out;
+  if (extra.activity) out.activity = Object.assign({}, base.activity, extra.activity);
+  if (Array.isArray(extra.shifts) && extra.shifts.length) out.shifts = extra.shifts;
+  if (extra.stations && typeof extra.stations === "object") {
+    const stations = Object.assign({}, base.stations);
+    for (const key of Object.keys(extra.stations)) {
+      stations[key] = Object.assign({}, base.stations[key] || {}, extra.stations[key]);
+    }
+    out.stations = stations;
+  }
+  return out;
+}
+
+/* ================= TEMPLATES：岗位与步骤配置 ================= */
+const TEMPLATES = {
+  entry: {
+    id: "entry",
+    no: "01",
+    name: "入口引导",
+    place: "活动入口 · 签到区旁",
+    steps: [
+      { id: "E1", title: "站到指定入口", action: "找到本班岗位并与负责人确认位置", checks: ["已在指定位置", "看见岗位标识", "知道负责人是谁"], safety: "未完成换岗前不要离开岗位", danger: false },
+      { id: "E2", title: "检查入口是否畅通", action: "只观察和报告，不擅自搬动大型物品", checks: ["通道无明显堵塞", "指示牌可见", "发现堵塞已记录"], safety: "搬动物资必须先询问负责人", danger: false },
+      { id: "E3", title: "用一句话完成分流", action: "先问参与者要办理什么，再按照现场标牌指向对应区域", checks: ["已听懂需求", "已按照标牌引导", "不确定时转交问询点"], safety: "不替参与者判断物品属于哪个回收类别", danger: false },
+      { id: "E4", title: "交接入口变化", action: "在交接卡中记录路线、拥堵和缺物资情况", checks: ["路线变化已记录", "拥堵情况已记录", "下一班首个动作已说明"], safety: "异常未说明清楚时不要直接离岗", danger: false }
+    ]
+  },
+  sorting: {
+    id: "sorting",
+    no: "02",
+    name: "分类核对",
+    place: "分类回收区",
+    steps: [
+      { id: "S1", title: "先观察物品状态", action: "查看包装、外观和标识，再决定是否接收", checks: ["包装完整", "没有渗漏或异味", "物品能够被识别"], safety: "尖锐、破损、发热、渗漏或无法识别的物品不触碰", danger: true },
+      { id: "S2", title: "对照现场标牌", action: "只按负责人确认过的类别接收", checks: ["类别与标牌一致", "容器位置正确", "规则有疑问时暂停"], safety: "不自行补充或解释回收政策", danger: false },
+      { id: "S3", title: "暂存不确定物品", action: "将无法确认的物品留在待确认区并记录", checks: ["物品未被强行分类", "待确认原因已记录", "负责人已知情"], safety: "未经负责人确认不得移动危险或不明物品", danger: true },
+      { id: "S4", title: "保持分类区可用", action: "检查容器、标识和通道状态", checks: ["容器未溢出", "标识可见", "通道未被占用"], safety: "无法安全处理时停止接收并报告负责人", danger: false },
+      { id: "S5", title: "交接待确认物品", action: "向下一班说明尚未处理的物品和原因", checks: ["待确认事项可见", "下一班知道不要自行处理", "负责人已收到提醒"], safety: "交接卡不能替代负责人现场确认", danger: false }
+    ]
+  },
+  storage: {
+    id: "storage",
+    no: "03",
+    name: "暂存交接",
+    place: "物资暂存区",
+    steps: [
+      { id: "T1", title: "确认暂存位置", action: "向负责人确认本班可以使用的暂存区", checks: ["位置已确认", "物品去向已确认", "知道禁止进入的区域"], safety: "不把物品放到消防通道或未经授权区域", danger: false },
+      { id: "T2", title: "检查箱体和标签", action: "只检查外观和标识，不拆开不明包装", checks: ["标签可见", "箱体无破损和渗漏", "异常物品未混入"], safety: "破损、渗漏或不明物品不搬动", danger: true },
+      { id: "T3", title: "保持通道和堆放可见", action: "检查通道、堆放高度和容器状态", checks: ["通道可通行", "容器没有阻挡标识", "异常情况已记录"], safety: "不凭经验判断不安全堆放是否合格", danger: false },
+      { id: "T4", title: "完成本班交接", action: "生成交接卡，说明待确认物品和下一班首要动作", checks: ["未结事项已显示", "下一班动作已显示", "负责人确认路径已写明"], safety: "交接卡只用于现场辅助，不替代负责人判断", danger: false }
+    ]
+  }
+};
+const STATION_ORDER = ["entry", "sorting", "storage"];
+
+/* ================= ISSUE_DEFS：未结事项定义 ================= */
+const ISSUE_DEFS = {
+  unsafe_item: { label: "危险或不明物品", level: "blocker", levelLabel: "立即停止", impact: "下一班会先看到停止处理的提醒", advice: "停止处理，通知负责人确认，未经确认不得移动" },
+  uncertain_item: { label: "物品类别不确定", level: "warning", levelLabel: "待确认", impact: "物品保持在待确认区，不自行分类", advice: "不要自行分类，保持物品在待确认区" },
+  missing_supplies: { label: "现场物资不足", level: "blocker", levelLabel: "先报告", impact: "下一班会先报告缺少的物资", advice: "先报告缺少的物资并等待补充" },
+  route_changed: { label: "入口或路线变化", level: "blocker", levelLabel: "先确认", impact: "按负责人更新后的入口和路线执行", advice: "按照负责人更新后的入口和路线执行" },
+  owner_confirmation: { label: "需要负责人确认", level: "blocker", levelLabel: "先确认", impact: "下一班会先找现场负责人确认", advice: "先找现场负责人确认问题" },
+  other: { label: "其他情况", level: "info", levelLabel: "当面说明", impact: "接班前当面向上一班询问", advice: "接班前当面向上一班询问具体说明" }
+};
+const ISSUE_ORDER = ["unsafe_item", "uncertain_item", "missing_supplies", "route_changed", "owner_confirmation", "other"];
+const LEVEL_RANK = { blocker: 0, warning: 1, info: 2 };
+
+/* ================= INITIAL_STATE ================= */
+const INITIAL_STATE = {
+  schemaVersion: 1,
+  templateVersion: 1,
+  phase: "idle",
+  stationId: undefined,
+  shiftLabel: "上午班",
+  stepIndex: 0,
+  issues: [],
+  startedAt: undefined,
+  updatedAt: undefined,
+  handoffCreatedAt: undefined,
+  handoffReason: undefined,
+  previousShiftLabel: undefined,
+  handoffAcceptedAt: undefined,
+  recordId: undefined
+};
+
+/* ================= storage：本地持久化 ================= */
+const STORAGE_KEY = "this-shift:v1";
+const SETTINGS_KEY = "this-shift:settings:v1";
+const CONFIG_KEY = "this-shift:config:v1";
+const DEVICE_KEY = "this-shift:device:v1";
+const storage = {
+  available: true,
+  readState() {
+    let text = null;
+    try {
+      text = localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return { state: null, corrupted: true };
+    }
+    if (!text) return { state: null, corrupted: false };
+    try {
+      const parsed = JSON.parse(text);
+      const valid = validateState(parsed);
+      return { state: valid, corrupted: !valid };
+    } catch (e) {
+      return { state: null, corrupted: true };
+    }
+  },
+  write(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      this.available = true;
+      return true;
+    } catch (e) {
+      this.available = false;
+      return false;
+    }
+  },
+  clear() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* 忽略 */ }
+  },
+  readSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) { return {}; }
+  },
+  writeSettings(s) {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* 忽略 */ }
+  },
+  readConfig() {
+    try {
+      const raw = localStorage.getItem(CONFIG_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  },
+  writeConfig(cfg) {
+    try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (e) { /* 忽略 */ }
+  }
+};
+
+function validateState(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (raw.schemaVersion !== 1 || raw.templateVersion !== 1) return null;
+  if (["running", "handoff"].indexOf(raw.phase) >= 0 && !TEMPLATES[raw.stationId]) return null;
+  if (raw.stationId !== undefined && !TEMPLATES[raw.stationId]) return null;
+  if (["idle", "running", "handoff"].indexOf(raw.phase) < 0) return null;
+  if ((CONFIG.shifts || []).map(function (s) { return s.label; }).indexOf(raw.shiftLabel) < 0) return null;
+  if (!Number.isInteger(raw.stepIndex) || raw.stepIndex < 0) return null;
+  if (raw.stationId) {
+    const total = TEMPLATES[raw.stationId].steps.length;
+    if (raw.stepIndex >= total) return null;
+  }
+  if (!Array.isArray(raw.issues)) return null;
+  for (const issue of raw.issues) {
+    if (!issue || !ISSUE_DEFS[issue.code]) return null;
+    if (typeof issue.createdAt !== "string") return null;
+    if (issue.resolvedAt !== undefined && typeof issue.resolvedAt !== "string") return null;
+  }
+  return raw;
+}
+
+/* ================= reducer：状态机 ================= */
+function autoShiftLabel() {
+  const h = new Date().getHours();
+  const shifts = CONFIG.shifts || [];
+  for (const s of shifts) {
+    if (h >= s.fromHour && h < s.toHour) return s.label;
+  }
+  return shifts.length ? shifts[0].label : "";
+}
+
+function reduce(state, action) {
+  const next = Object.assign({}, state);
+  switch (action.type) {
+    case "SELECT_STATION": {
+      next.phase = "running";
+      next.stationId = action.stationId;
+      next.stepIndex = 0;
+      next.shiftLabel = autoShiftLabel();
+      next.startedAt = new Date().toISOString();
+      next.handoffCreatedAt = undefined;
+      next.handoffReason = undefined;
+      next.previousShiftLabel = undefined;
+      next.handoffAcceptedAt = undefined;
+      next.recordId = "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      break;
+    }
+    case "NEXT_STEP": {
+      const st = TEMPLATES[next.stationId];
+      if (next.stepIndex >= st.steps.length - 1) {
+        next.phase = "handoff";
+        next.handoffReason = "completed";
+        next.handoffCreatedAt = new Date().toISOString();
+      } else {
+        next.stepIndex += 1;
+      }
+      break;
+    }
+    case "PREV_STEP": {
+      next.stepIndex = Math.max(0, next.stepIndex - 1);
+      break;
+    }
+    case "ADD_ISSUES": {
+      const now = new Date().toISOString();
+      for (const code of action.codes) {
+        const exists = next.issues.some(function (i) { return i.code === code && !i.resolvedAt; });
+        if (!exists) next.issues = next.issues.concat([{ code: code, createdAt: now }]);
+      }
+      break;
+    }
+    case "RESOLVE_ISSUE": {
+      let target = -1;
+      for (let k = next.issues.length - 1; k >= 0; k--) {
+        if (next.issues[k].code === action.code && !next.issues[k].resolvedAt) { target = k; break; }
+      }
+      if (target >= 0) {
+        next.issues = next.issues.map(function (i, k) {
+          return k === target ? Object.assign({}, i, { resolvedAt: new Date().toISOString() }) : i;
+        });
+      }
+      break;
+    }
+    case "END_SHIFT": {
+      next.phase = "handoff";
+      next.handoffReason = "ended_early";
+      next.handoffCreatedAt = new Date().toISOString();
+      break;
+    }
+    case "ACCEPT_HANDOFF": {
+      next.previousShiftLabel = next.shiftLabel;
+      next.shiftLabel = autoShiftLabel();
+      next.phase = "running";
+      next.stepIndex = 0;
+      next.handoffAcceptedAt = new Date().toISOString();
+      next.handoffCreatedAt = undefined;
+      next.handoffReason = undefined;
+      next.recordId = "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      break;
+    }
+    case "RESET": {
+      return Object.assign({}, INITIAL_STATE, { issues: [] });
+    }
+    default:
+      return state;
+  }
+  next.updatedAt = new Date().toISOString();
+  return next;
+}
+
+/* ================= a11y：焦点与提示辅助 ================= */
+const a11y = {
+  lastStepKey: null,
+  focusStepTitle() {
+    const el = document.getElementById("step-title");
+    if (el) el.focus();
+  }
+};
+
+let toastTimer = null;
+function toast(message, type) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.toggle("error", type === "error");
+  el.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+}
+
+/* ================= 渲染辅助 ================= */
+function $(sel) { return document.querySelector(sel); }
+function hm(iso) {
+  const d = new Date(iso);
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function openIssueCount() {
+  return state.issues.filter(function (i) { return !i.resolvedAt; }).length;
+}
+function isStale() {
+  if (!state.updatedAt) return false;
+  const d = new Date(state.updatedAt);
+  const now = new Date();
+  return d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth() || d.getDate() !== now.getDate();
+}
+
+/* 下一班首个动作算法 */
+function nextFirstAction() {
+  const st = TEMPLATES[state.stationId];
+  const open = state.issues.filter(function (i) { return !i.resolvedAt; });
+  const unsafe = open.find(function (i) { return i.code === "unsafe_item"; });
+  if (unsafe) {
+    return { text: "现场有危险或不明物品：先停止处理，找现场负责人确认。", sub: ISSUE_DEFS.unsafe_item.advice, risk: true };
+  }
+  const blockers = open
+    .filter(function (i) { return i.code !== "unsafe_item" && ISSUE_DEFS[i.code].level === "blocker"; })
+    .sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+  if (blockers.length) {
+    const def = ISSUE_DEFS[blockers[0].code];
+    return { text: "先处理「" + def.label + "」。", sub: def.advice, risk: true };
+  }
+  const warning = open.find(function (i) { return ISSUE_DEFS[i.code].level === "warning"; });
+  if (warning) {
+    const def = ISSUE_DEFS[warning.code];
+    return { text: "有未确认事项：不要自行处理。", sub: def.advice, risk: false };
+  }
+  if (state.handoffReason === "ended_early" && state.stepIndex < st.steps.length) {
+    const step = st.steps[state.stepIndex];
+    return { text: "接着完成第 " + (state.stepIndex + 1) + " 步「" + step.title + "」。", sub: step.action, risk: false };
+  }
+  const first = st.steps[0];
+  return { text: "从第 1 步「" + first.title + "」开始。", sub: first.action, risk: false };
+}
+
+/* ================= render ================= */
+let state = INITIAL_STATE;
+let settings = { fontScale: "100", highContrast: false };
+let staleDismissed = false;
+let storageWarned = false;
+let issueSelection = new Set();
+let currentView = "home";
+
+function applyView() {
+  const view = currentView;
+  document.body.dataset.view = view;
+  $("#view-home").hidden = view !== "home";
+  $("#view-run").hidden = view !== "run";
+  $("#view-handoff").hidden = view !== "handoff";
+}
+
+function renderStatusCard() {
+  const card = $("#status-card");
+  if (state.phase === "running") {
+    const st = TEMPLATES[state.stationId];
+    card.innerHTML =
+      '<p class="mono">当前这一班</p>' +
+      '<h2 class="status-title">' + st.name + " · " + state.shiftLabel + "</h2>" +
+      '<p class="muted" style="margin:0">第 ' + (state.stepIndex + 1) + " / " + st.steps.length + " 步 · 未结事项 " + openIssueCount() + " 项</p>" +
+      '<button type="button" class="btn primary" data-action="continue-shift">继续第 ' + (state.stepIndex + 1) + " 步</button>";
+  } else if (state.phase === "handoff") {
+    const st = TEMPLATES[state.stationId];
+    card.innerHTML =
+      '<p class="mono">待接手</p>' +
+      '<h2 class="status-title">' + st.name + " · " + state.shiftLabel + "</h2>" +
+      '<p class="muted" style="margin:0">上一班已交班 · 未结事项 ' + openIssueCount() + " 项</p>" +
+      '<button type="button" class="btn primary" data-action="view-handoff">查看交接卡</button>';
+  } else {
+    card.innerHTML =
+      '<p class="mono">SHIFT / A-03</p>' +
+      '<h2 class="status-title">今天只需看清眼前一步</h2>' +
+      '<p class="muted" style="margin:0">先选一个岗位开始</p>' +
+      '<div class="scale-demo" aria-hidden="true"><span class="done"></span><span class="done"></span><span class="done"></span><span></span><span></span></div>';
+  }
+}
+
+function renderStaleBanner() {
+  const slot = $("#stale-slot");
+  if (state.phase !== "idle" && isStale() && !staleDismissed) {
+    slot.innerHTML =
+      '<div class="stale-banner" role="alert">' +
+      '<p style="margin:0;font-weight:600">这不是今天的班次</p>' +
+      '<p class="small muted" style="margin:0">最后更新时间：' + hm(state.updatedAt) + "。可以继续这一班，或清除后重新开始。</p>" +
+      '<div class="stale-actions">' +
+      '<button type="button" class="btn secondary" data-action="dismiss-stale">仍要继续这一班</button>' +
+      '<button type="button" class="btn danger" data-action="clear-records">清除并重新开始</button>' +
+      "</div></div>";
+  } else {
+    slot.innerHTML = "";
+  }
+}
+
+function renderStations() {
+  const grid = $("#station-grid");
+  const open = openIssueCount();
+  grid.innerHTML = STATION_ORDER.map(function (sid) {
+    const st = TEMPLATES[sid];
+    const isActive = state.phase !== "idle" && state.stationId === sid;
+    let stateText = st.steps.length + " 步 · 未结 " + open + " 项";
+    if (state.phase === "running" && isActive) {
+      stateText = "进行中 · 第 " + (state.stepIndex + 1) + " / " + st.steps.length + " 步 · 未结 " + open + " 项";
+    } else if (state.phase === "handoff" && isActive) {
+      stateText = "已交班待接手 · 未结 " + open + " 项";
+    }
+    return (
+      '<a href="#' + sid + '" class="station-card' + (isActive ? " is-active" : "") + '" data-action="select-station" data-station="' + sid + '">' +
+      '<span class="station-no">' + st.no + " / " + st.steps.length + " 步</span>" +
+      '<h3 class="station-name">' + st.name + "</h3>" +
+      '<p class="station-place">' + ((CONFIG.stations[sid] && CONFIG.stations[sid].place) || st.place) + "</p>" +
+      '<p class="station-state">' + stateText + "</p>" +
+      "</a>"
+    );
+  }).join("");
+}
+
+function renderHome() {
+  $("#activity-label").textContent = CONFIG.activity.name + " · " + CONFIG.activity.tagline;
+  $("#footer-disclaimer").textContent = CONFIG.activity.disclaimer;
+  renderStatusCard();
+  renderStaleBanner();
+  renderStations();
+}
+
+function renderRun() {
+  if (state.phase !== "running" || !state.stationId) return;
+  const st = TEMPLATES[state.stationId];
+  const step = st.steps[state.stepIndex];
+  $("#run-station-label").textContent = st.name;
+  $("#run-shift-label").textContent = state.shiftLabel;
+  $("#step-counter").textContent = "第 " + (state.stepIndex + 1) + " / " + st.steps.length + " 步 · " + st.name;
+  $("#step-kicker").textContent = step.id + " · 第 " + (state.stepIndex + 1) + " 步";
+  $("#step-title").textContent = step.title;
+  $("#step-action").textContent = step.action;
+  $("#step-checklist").innerHTML = step.checks.map(function (c) { return "<li>" + c + "</li>"; }).join("");
+  $("#step-safety").classList.toggle("danger", !!step.danger);
+  $("#step-safety-text").textContent = step.safety;
+
+  $("#scale-bar").innerHTML = st.steps.map(function (s, i) {
+    const cls = i < state.stepIndex ? "done" : i === state.stepIndex ? "cur" : "";
+    return '<span class="' + cls + '"></span>';
+  }).join("");
+
+  $("#btn-prev").disabled = state.stepIndex === 0;
+  $("#btn-issue").textContent = "记下未结事项" + (openIssueCount() ? "（" + openIssueCount() + "）" : "");
+
+  const summary = $("#shift-summary");
+  summary.innerHTML =
+    "<h2>班次摘要</h2>" +
+    "<dl>" +
+    "<dt>岗位</dt><dd>" + st.name + "</dd>" +
+    "<dt>班次</dt><dd>" + state.shiftLabel + "</dd>" +
+    "<dt>进度</dt><dd>第 " + (state.stepIndex + 1) + " / " + st.steps.length + " 步</dd>" +
+    "<dt>未结事项</dt><dd>" + openIssueCount() + " 项</dd>" +
+    "</dl>" +
+    '<button type="button" class="btn secondary" data-action="open-help" aria-haspopup="dialog">现场帮助</button>';
+
+  const key = state.stationId + ":" + state.stepIndex;
+  if (a11y.lastStepKey !== key) {
+    a11y.lastStepKey = key;
+    const card = $("#step-card");
+    card.classList.remove("anim");
+    void card.offsetWidth;
+    card.classList.add("anim");
+    a11y.focusStepTitle();
+  }
+}
+
+function renderHandoff() {
+  const src = state;
+  if (src.phase !== "handoff" || !src.stationId) return;
+  const st = TEMPLATES[src.stationId];
+  $("#ho-activity").textContent = CONFIG.activity.name + " · " + CONFIG.activity.tagline;
+  $("#ho-title").textContent = st.name + " / " + src.shiftLabel;
+
+  const first = nextFirstAction();
+  const nextBox = $("#ho-next");
+  nextBox.classList.toggle("is-risk", first.risk);
+  $("#ho-first").textContent = first.text;
+  $("#ho-first-sub").textContent = first.sub;
+
+  const open = src.issues
+    .filter(function (i) { return !i.resolvedAt; })
+    .slice()
+    .sort(function (a, b) {
+      const ra = LEVEL_RANK[ISSUE_DEFS[a.code].level];
+      const rb = LEVEL_RANK[ISSUE_DEFS[b.code].level];
+      return ra !== rb ? ra - rb : new Date(a.createdAt) - new Date(b.createdAt);
+    });
+
+  const box = $("#ho-issues");
+  if (open.length) {
+    box.innerHTML =
+      "<h2>未结事项 " + String(open.length).padStart(2, "0") + "</h2>" +
+      "<ol>" + open.map(function (i, idx) {
+        const def = ISSUE_DEFS[i.code];
+        return (
+          '<li class="' + def.level + '">' +
+          '<span class="no">' + String(idx + 1).padStart(2, "0") + "</span>" +
+          '<span class="t">' + def.label + "（" + def.levelLabel + "）</span>" +
+          '<span class="time">' + hm(i.createdAt) + "</span>" +
+          "</li>"
+        );
+      }).join("") + "</ol>";
+  } else {
+    box.innerHTML = "<h2>未结事项 00</h2>" + '<p class="ho-empty">本班没有未结事项。</p>';
+  }
+
+  const total = st.steps.length;
+  const done = src.handoffReason === "completed" ? total : src.stepIndex;
+  $("#ho-progress").textContent = "本班完成 " + done + " / " + total + " 步";
+  $("#ho-updated").textContent = "最后更新 " + (src.updatedAt ? hm(src.updatedAt) : "--:--");
+}
+
+function updateSaveStatus(ok) {
+  const el = $("#run-save");
+  if (!el) return;
+  el.textContent = ok ? "已保存 " + hm(new Date().toISOString()) : "当前无法保存";
+}
+
+function render() {
+  applyView();
+  renderHome();
+  renderRun();
+  renderHandoff();
+}
+
+/* ================= api：与后端通信（离线时静默降级） ================= */
+function apiEnabled() {
+  return (location.protocol === "http:" || location.protocol === "https:") && typeof fetch === "function";
+}
+
+function deviceId() {
+  let id = null;
+  try { id = localStorage.getItem(DEVICE_KEY); } catch (e) { id = null; }
+  if (!id) {
+    id = "dev-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { localStorage.setItem(DEVICE_KEY, id); } catch (e) { /* 忽略 */ }
+  }
+  return id;
+}
+
+// 配置优先取本地缓存（保证首屏不闪空），随后用后端下发的结果覆盖
+function loadConfig() {
+  const cached = storage.readConfig();
+  if (cached) CONFIG = mergeConfig(DEFAULT_CONFIG, cached);
+  render();
+  if (!apiEnabled()) return;
+  fetch("/api/config", { headers: { Accept: "application/json" } })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (!data) return;
+      CONFIG = mergeConfig(DEFAULT_CONFIG, data);
+      storage.writeConfig(data);
+      render();
+    })
+    .catch(function () { /* 离线：沿用缓存或默认值 */ });
+}
+
+// 班次记录上报后端；失败时以本地记录为准，不打断现场流程
+function syncShiftToServer() {
+  if (!apiEnabled()) return;
+  const payload = {
+    id: state.recordId || "local",
+    deviceId: deviceId(),
+    stationId: state.stationId || null,
+    shiftLabel: state.shiftLabel || null,
+    stepIndex: state.stepIndex || 0,
+    phase: state.phase,
+    issues: state.issues || [],
+    handoffReason: state.handoffReason || null
+  };
+  try {
+    fetch("/api/shifts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).catch(function () { /* 离线：以本地记录为准 */ });
+  } catch (e) { /* 同上 */ }
+}
+
+/* ================= actions：事件绑定 ================= */
+function dispatch(action) {
+  state = reduce(state, action);
+  const ok = storage.write(state);
+  if (action.type === "SELECT_STATION" || action.type === "ACCEPT_HANDOFF") currentView = "run";
+  else if (state.phase === "handoff") currentView = "handoff";
+  else if (state.phase === "idle") currentView = "home";
+  render();
+  syncShiftToServer();
+  if (!ok && !storageWarned) {
+    storageWarned = true;
+    toast("当前无法保存，刷新后会丢失进度", "error");
+  }
+  updateSaveStatus(ok);
+}
+
+let confirmCallback = null;
+function openConfirm(opts) {
+  $("#dlg-confirm-title").textContent = opts.title;
+  $("#dlg-confirm-message").textContent = opts.message;
+  const btn = $("#dlg-confirm-btn");
+  btn.textContent = opts.confirmLabel || "确认";
+  btn.classList.toggle("danger", !!opts.danger);
+  btn.classList.toggle("primary", !opts.danger);
+  confirmCallback = opts.onConfirm;
+  $("#dlg-confirm").showModal();
+}
+
+function buildIssueModal() {
+  const open = state.issues.filter(function (i) { return !i.resolvedAt; });
+  $("#issue-options").innerHTML = ISSUE_ORDER.map(function (code) {
+    const def = ISSUE_DEFS[code];
+    const recorded = open.some(function (i) { return i.code === code; });
+    const sel = recorded || issueSelection.has(code);
+    return (
+      '<button type="button" class="issue-opt' + (sel ? " sel" : "") + (recorded ? " recorded" : "") + '"' +
+      ' data-action="toggle-issue" data-code="' + code + '"' +
+      ' aria-pressed="' + sel + '"' + (recorded ? " disabled" : "") + ">" +
+      '<span class="issue-name">' + def.label + "</span>" +
+      '<span class="tag ' + def.level + '">' + def.levelLabel + "</span>" +
+      '<span class="issue-impact">' + def.impact + "</span>" +
+      (recorded ? '<span class="recorded-tag">已记录</span>' : "") +
+      "</button>"
+    );
+  }).join("");
+
+  const openBox = $("#open-issues");
+  if (open.length) {
+    openBox.hidden = false;
+    openBox.innerHTML =
+      "<h3>已记录的未结事项</h3>" +
+      open.map(function (i) {
+        return (
+          '<div class="open-issue">' +
+          '<span class="t">' + ISSUE_DEFS[i.code].label + " · " + hm(i.createdAt) + "</span>" +
+          '<button type="button" class="btn secondary" data-action="resolve-issue" data-code="' + i.code + '">标记已解决</button>' +
+          "</div>"
+        );
+      }).join("");
+  } else {
+    openBox.hidden = true;
+    openBox.innerHTML = "";
+  }
+
+  $("#issue-count").textContent = "已记下 " + (issueSelection.size + open.length) + " 项";
+}
+
+function openIssuesModal() {
+  issueSelection = new Set();
+  buildIssueModal();
+  $("#dlg-issues").showModal();
+}
+
+function copySummary() {
+  const src = state;
+  const st = TEMPLATES[src.stationId];
+  const first = nextFirstAction();
+  const open = src.issues
+    .filter(function (i) { return !i.resolvedAt; })
+    .sort(function (a, b) {
+      const ra = LEVEL_RANK[ISSUE_DEFS[a.code].level];
+      const rb = LEVEL_RANK[ISSUE_DEFS[b.code].level];
+      return ra !== rb ? ra - rb : new Date(a.createdAt) - new Date(b.createdAt);
+    });
+  const total = st.steps.length;
+  const done = src.handoffReason === "completed" ? total : src.stepIndex;
+  const lines = [
+    "【这一班 · 交接摘要】",
+    "活动：" + CONFIG.activity.name + "（" + CONFIG.activity.tagline + "）",
+    "岗位：" + st.name + "（" + src.shiftLabel + "）",
+    "下一班先做：" + first.text + (first.sub ? " " + first.sub : ""),
+    "未结事项（" + open.length + "）："
+  ].concat(open.map(function (i, idx) {
+    return "  " + String(idx + 1).padStart(2, "0") + " " + ISSUE_DEFS[i.code].label + " " + hm(i.createdAt);
+  }));
+  lines.push(
+    "本班完成：" + done + " / " + total + " 步",
+    "最后更新：" + (src.updatedAt ? hm(src.updatedAt) : "--:--"),
+    "本卡只保存在当前设备；类别、路线和物资去向以现场负责人核定为准。"
+  );
+  const text = lines.join("\n");
+
+  function fallbackCopy() {
+    let ok = false;
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) { ok = false; }
+    return ok;
+  }
+
+  function finishCopy(ok) {
+    if (ok) {
+      toast("交接摘要已复制");
+    } else {
+      toast("复制失败，请使用打印交接卡", "error");
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { finishCopy(true); }, function () { finishCopy(fallbackCopy()); });
+  } else {
+    finishCopy(fallbackCopy());
+  }
+}
+
+document.addEventListener("click", function (e) {
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  const action = el.dataset.action;
+
+  switch (action) {
+    case "go-home":
+      e.preventDefault();
+      currentView = "home";
+      render();
+      break;
+
+    case "select-station": {
+      e.preventDefault();
+      const sid = el.dataset.station;
+      if (state.phase === "running" && state.stationId === sid) {
+        currentView = "run";
+        render();
+        break;
+      }
+      if (state.phase === "running") {
+        const current = TEMPLATES[state.stationId];
+        openConfirm({
+          title: "开始新的班次？",
+          message: "「" + current.name + "」这一班尚未结束。开始新岗位会回到新岗位第 1 步，未结事项会保留。",
+          confirmLabel: "开始新岗位",
+          danger: false,
+          onConfirm: function () { dispatch({ type: "SELECT_STATION", stationId: sid }); }
+        });
+      } else {
+        dispatch({ type: "SELECT_STATION", stationId: sid });
+      }
+      break;
+    }
+
+    case "continue-shift":
+      currentView = "run";
+      render();
+      break;
+
+    case "view-handoff":
+      currentView = "handoff";
+      render();
+      break;
+
+    case "dismiss-stale":
+      staleDismissed = true;
+      render();
+      break;
+
+    case "prev-step":
+      dispatch({ type: "PREV_STEP" });
+      break;
+
+    case "next-step":
+      dispatch({ type: "NEXT_STEP" });
+      break;
+
+    case "end-shift":
+      dispatch({ type: "END_SHIFT" });
+      break;
+
+    case "accept-handoff":
+      dispatch({ type: "ACCEPT_HANDOFF" });
+      break;
+
+    case "print":
+      window.print();
+      break;
+
+    case "copy":
+      copySummary();
+      break;
+
+    case "clear-records":
+      openConfirm({
+        title: "清除并重新开始？",
+        message: "将清除这台设备上保存的班次进度和未结事项，此操作不能撤销。",
+        confirmLabel: "清除本机交接记录",
+        danger: true,
+        onConfirm: function () {
+          dispatch({ type: "RESET" });
+          staleDismissed = false;
+          toast("本机记录已清除");
+        }
+      });
+      break;
+
+    case "open-issues":
+      openIssuesModal();
+      break;
+
+    case "toggle-issue": {
+      const code = el.dataset.code;
+      if (issueSelection.has(code)) issueSelection.delete(code);
+      else issueSelection.add(code);
+      buildIssueModal();
+      break;
+    }
+
+    case "resolve-issue":
+      dispatch({ type: "RESOLVE_ISSUE", code: el.dataset.code });
+      buildIssueModal();
+      break;
+
+    case "save-issues": {
+      const codes = Array.from(issueSelection);
+      if (codes.length) dispatch({ type: "ADD_ISSUES", codes: codes });
+      issueSelection = new Set();
+      $("#dlg-issues").close();
+      if (codes.length) toast("未结事项已保存");
+      break;
+    }
+
+    case "close-issues":
+      issueSelection = new Set();
+      $("#dlg-issues").close();
+      break;
+
+    case "open-help":
+      $("#dlg-help").showModal();
+      break;
+
+    case "close-help":
+      $("#dlg-help").close();
+      break;
+
+    case "open-settings":
+      syncSettingsControls();
+      $("#dlg-settings").showModal();
+      break;
+
+    case "close-settings":
+      $("#dlg-settings").close();
+      break;
+
+    case "cancel-confirm":
+      confirmCallback = null;
+      $("#dlg-confirm").close();
+      break;
+
+    case "confirm-ok": {
+      const cb = confirmCallback;
+      confirmCallback = null;
+      $("#dlg-confirm").close();
+      if (cb) cb();
+      break;
+    }
+  }
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    const el = e.target.closest && e.target.closest(".station-card");
+    if (el) e.preventDefault();
+  }
+});
+
+/* ================= 设置 ================= */
+function applySettings() {
+  document.documentElement.dataset.fs = settings.fontScale;
+  document.body.classList.toggle("hc", !!settings.highContrast);
+}
+
+function syncSettingsControls() {
+  const radios = document.querySelectorAll('input[name="font-scale"]');
+  radios.forEach(function (r) { r.checked = r.value === String(settings.fontScale); });
+  $("#hc-toggle").checked = !!settings.highContrast;
+}
+
+document.querySelectorAll('input[name="font-scale"]').forEach(function (r) {
+  r.addEventListener("change", function () {
+    settings.fontScale = r.value;
+    storage.writeSettings(settings);
+    applySettings();
+  });
+});
+$("#hc-toggle").addEventListener("change", function () {
+  settings.highContrast = this.checked;
+  storage.writeSettings(settings);
+  applySettings();
+});
+
+/* ================= bootstrap：启动 ================= */
+function bootstrap() {
+  settings = Object.assign({ fontScale: "100", highContrast: false }, storage.readSettings());
+  if (["100", "112", "124"].indexOf(String(settings.fontScale)) < 0) settings.fontScale = "100";
+  applySettings();
+
+  const loaded = storage.readState();
+  if (loaded.corrupted) {
+    storage.clear();
+    toast("上次记录无法恢复，请重新开始", "error");
+  } else if (loaded.state) {
+    state = loaded.state;
+  }
+
+  currentView = state.phase === "running" ? "run" : state.phase === "handoff" ? "handoff" : "home";
+
+  window.addEventListener("storage", function (e) {
+    if (e.key !== STORAGE_KEY) return;
+    const again = storage.readState();
+    if (again.state) {
+      state = again.state;
+      currentView = state.phase === "running" ? "run" : state.phase === "handoff" ? "handoff" : "home";
+      render();
+    } else {
+      if (again.corrupted) storage.clear();
+      state = Object.assign({}, INITIAL_STATE, { issues: [] });
+      currentView = "home";
+      render();
+    }
+  });
+
+  render();
+  loadConfig();
+}
+
+bootstrap();
+</script>
+</body>
+</html>

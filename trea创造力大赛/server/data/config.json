@@ -1,0 +1,17 @@
+{
+  "activity": {
+    "name": "校园旧物回收日",
+    "tagline": "虚构演示",
+    "disclaimer": "本页为「校园旧物回收日」虚构演示，不构成真实环保、安全或政策建议。"
+  },
+  "shifts": [
+    { "id": "morning", "label": "上午班", "fromHour": 0, "toHour": 12 },
+    { "id": "afternoon", "label": "下午班", "fromHour": 12, "toHour": 18 },
+    { "id": "temporary", "label": "临时顶班", "fromHour": 18, "toHour": 24 }
+  ],
+  "stations": {
+    "entry": { "place": "活动入口 · 签到区旁" },
+    "sorting": { "place": "分类回收区" },
+    "storage": { "place": "物资暂存区" }
+  }
+}

@@ -1,8 +1,8 @@
 // 对象转字符串
 
-// let a = {}
+let a = {}
 // console.log(a.toString());
-// console.log(a.valueOf());
+console.log(a.valueOf());
 // console.log(String(a));   // a.toString()   // "[object Object]"
 
 // a.toString()  ==>  ToObject(a)  ==> a  ==> Object  ==> "[object Object]"
@@ -11,8 +11,8 @@
 
 
 // 对象转数字
-let a = {}
-console.log(Number(a));
+// let a = {}
+// console.log(Number(a));
 
 // ToNumber(a)  ==>
 // let primValue = ToPrimitive(a, Number)

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "s-mx4m6k5pja34",
+    "deviceId": "dev-mx4m6k634mvp",
+    "stationId": "entry",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 2,
+    "phase": "running",
+    "issues": [],
+    "handoffReason": null,
+    "updatedAt": "2026-12-01T11:29:43.631Z"
+  },
+  {
+    "id": "s-mx4mykbzwn1q",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "entry",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 2,
+    "phase": "handoff",
+    "issues": [],
+    "handoffReason": "ended_early",
+    "updatedAt": "2026-12-01T11:52:12.284Z"
+  },
+  {
+    "id": "local",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": null,
+    "shiftLabel": "上午班",
+    "stepIndex": 0,
+    "phase": "idle",
+    "issues": [],
+    "handoffReason": null,
+    "updatedAt": "2026-12-01T11:52:31.956Z"
+  },
+  {
+    "id": "s-mx4n0xjvzrbj",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "entry",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 3,
+    "phase": "handoff",
+    "issues": [],
+    "handoffReason": "completed",
+    "updatedAt": "2026-12-01T11:53:05.098Z"
+  },
+  {
+    "id": "s-mx4n1hnhhgue",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "entry",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 3,
+    "phase": "handoff",
+    "issues": [],
+    "handoffReason": "completed",
+    "updatedAt": "2026-12-01T11:53:16.056Z"
+  },
+  {
+    "id": "s-mx4n1ln5jynd",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "entry",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 0,
+    "phase": "running",
+    "issues": [],
+    "handoffReason": null,
+    "updatedAt": "2026-12-01T11:53:17.779Z"
+  },
+  {
+    "id": "s-mx4n2p1ztbnw",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "sorting",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 4,
+    "phase": "handoff",
+    "issues": [],
+    "handoffReason": "completed",
+    "updatedAt": "2026-12-01T11:54:12.353Z"
+  },
+  {
+    "id": "s-mx4n2tc2j6ma",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "sorting",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 4,
+    "phase": "handoff",
+    "issues": [],
+    "handoffReason": "completed",
+    "updatedAt": "2026-12-01T11:54:16.541Z"
+  },
+  {
+    "id": "s-mx4n2vpo5633",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "sorting",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 4,
+    "phase": "handoff",
+    "issues": [],
+    "handoffReason": "completed",
+    "updatedAt": "2026-12-01T11:54:20.872Z"
+  },
+  {
+    "id": "s-mx4n2z4nmlwg",
+    "deviceId": "dev-mx4mykcfvq49",
+    "stationId": "sorting",
+    "shiftLabel": "临时顶班",
+    "stepIndex": 0,
+    "phase": "running",
+    "issues": [],
+    "handoffReason": null,
+    "updatedAt": "2026-12-01T11:54:21.913Z"
+  }
+]

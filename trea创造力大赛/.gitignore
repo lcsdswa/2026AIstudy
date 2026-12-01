@@ -1,0 +1,19 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+
+# 本地密钥与配置（禁止提交）
+.env
+.env.*
+server/.env
+*.key
+*.pem
+
+# 运行时数据与临时文件
+server/data/shifts.json.tmp
+.tmp/
+.trae/tmp/
+*.log
+.DS_Store
+Thumbs.db
