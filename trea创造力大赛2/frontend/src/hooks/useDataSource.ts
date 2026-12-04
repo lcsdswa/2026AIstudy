@@ -2,23 +2,33 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { DataSource } from '@/lib/dataSource'
 import { localDataSource } from '@/lib/localDataSource'
+import { isSupabaseEnabled, supabaseDataSource } from '@/lib/supabaseDataSource'
 import type {
   Activity,
   ActivityBundle,
   ActivitySummary,
+  AddTaskAttachmentInput,
+  AppMessage,
   CreateActivityInput,
   ImportActivityInput,
+  MyTask,
+  OwnerMessage,
   Submission,
   SubmitFieldInput,
   Task,
+  TaskAttachment,
   TaskDetail,
   TaskDraftInput,
   UpdateActivityInput,
 } from '@/lib/dataTypes'
+import { readSessionToken } from '@/lib/session'
 
 const OWNER_KEY_PREFIX = 'paihuo:owner:'
 
-const DataContext = createContext<DataSource>(localDataSource)
+/** 配置了 VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY 时走后端，否则保持本地演示 */
+const defaultSource: DataSource = isSupabaseEnabled ? supabaseDataSource : localDataSource
+
+const DataContext = createContext<DataSource>(defaultSource)
 
 interface DataSourceProviderProps {
   children: ReactNode
@@ -26,7 +36,7 @@ interface DataSourceProviderProps {
 }
 
 /** 页面只从 context 取数据源；换真后端时只替换这里的默认实现 */
-export function DataSourceProvider({ children, source = localDataSource }: DataSourceProviderProps) {
+export function DataSourceProvider({ children, source = defaultSource }: DataSourceProviderProps) {
   return createElement(DataContext.Provider, { value: source }, children)
 }
 
@@ -54,10 +64,22 @@ const keys = {
   activities: ['paihuo', 'activities'] as const,
   activity: (activityId: string) => ['paihuo', 'activity', activityId] as const,
   task: (taskToken: string) => ['paihuo', 'task', taskToken] as const,
+  myTask: (taskId: string) => ['paihuo', 'my-task', taskId] as const,
+  myTasks: ['paihuo', 'my-tasks'] as const,
+  messages: ['paihuo', 'messages'] as const,
+  ownerMessages: ['paihuo', 'owner-messages'] as const,
 }
 
 function invalidateActivities(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: keys.activities })
+  void queryClient.invalidateQueries({ queryKey: keys.messages })
+  void queryClient.invalidateQueries({ queryKey: keys.ownerMessages })
+}
+
+function invalidateMyWork(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: keys.myTasks })
+  void queryClient.invalidateQueries({ queryKey: ['paihuo', 'my-task'] })
+  void queryClient.invalidateQueries({ queryKey: keys.messages })
 }
 
 function invalidateActivity(queryClient: QueryClient, activityId: string): void {
@@ -78,7 +100,114 @@ export function useActivities() {
   })
 }
 
-export function useActivityBundle(activityId: string | undefined) {
+export function useOwnerMessages() {
+  const source = useDataSource()
+  return useQuery<OwnerMessage[]>({
+    queryKey: keys.ownerMessages,
+    queryFn: () => source.listOwnerMessages(),
+    refetchInterval: 5000,
+  })
+}
+
+/** 当前账号收到的消息：负责人收到上传提醒，参与者收到退回/通过通知 */
+export function useMessages() {
+  const source = useDataSource()
+  return useQuery<AppMessage[]>({
+    queryKey: keys.messages,
+    queryFn: () => source.listMessages(),
+    enabled: readSessionToken() !== '',
+    refetchInterval: 5000,
+  })
+}
+
+export function useMarkMessagesRead() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<{ ok: boolean }, Error, string[] | undefined>({
+    mutationFn: (ids) => source.markMessagesRead(ids),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.messages })
+    },
+  })
+}
+
+/** 参与者：分配到自己名下的分工 */
+export function useMyTasks() {
+  const source = useDataSource()
+  return useQuery<MyTask[]>({
+    queryKey: keys.myTasks,
+    queryFn: () => source.listMyTasks(),
+    enabled: readSessionToken() !== '',
+    refetchInterval: 5000,
+  })
+}
+
+export function useMyTaskDetail(taskId: string | undefined) {
+  const source = useDataSource()
+  return useQuery<TaskDetail>({
+    queryKey: keys.myTask(taskId ?? ''),
+    queryFn: () => {
+      if (!taskId) throw new Error('缺少分工编号')
+      return source.getMyTask(taskId)
+    },
+    enabled: Boolean(taskId) && readSessionToken() !== '',
+    retry: 0,
+    refetchInterval: 5000,
+  })
+}
+
+export function useSubmitMyField() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<
+    Submission,
+    Error,
+    { taskId: string; fieldId: string; valueText: string | null; fileUrl: string | null }
+  >({
+    mutationFn: (input) =>
+      source.submitMyField(input.taskId, input.fieldId, input.valueText, input.fileUrl),
+    onSuccess: (_submission, input) => {
+      void queryClient.invalidateQueries({ queryKey: keys.myTask(input.taskId) })
+      invalidateMyWork(queryClient)
+    },
+  })
+}
+
+export function useAddMyTaskAttachment() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<
+    TaskAttachment,
+    Error,
+    { taskId: string; name: string; mime: string; size: number; dataUrl: string }
+  >({
+    mutationFn: (input) =>
+      source.addMyTaskAttachment(input.taskId, {
+        name: input.name,
+        mime: input.mime,
+        size: input.size,
+        dataUrl: input.dataUrl,
+      }),
+    onSuccess: (_attachment, input) => {
+      void queryClient.invalidateQueries({ queryKey: keys.myTask(input.taskId) })
+      invalidateMyWork(queryClient)
+    },
+  })
+}
+
+export function useRemoveMyTaskAttachment() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<{ ok: boolean }, Error, { taskId: string; attachmentId: string }>({
+    mutationFn: (input) => source.removeMyTaskAttachment(input.taskId, input.attachmentId),
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({ queryKey: keys.myTask(input.taskId) })
+      invalidateMyWork(queryClient)
+    },
+  })
+}
+
+export function useActivityBundle(activityId: string | undefined, options?: { poll?: boolean }) {
   const source = useDataSource()
   return useQuery<ActivityBundle>({
     queryKey: keys.activity(activityId ?? ''),
@@ -87,6 +216,7 @@ export function useActivityBundle(activityId: string | undefined) {
       return source.getActivity(activityId, readOwnerToken(activityId))
     },
     enabled: Boolean(activityId),
+    refetchInterval: options?.poll === true ? 5000 : false,
   })
 }
 
@@ -100,6 +230,7 @@ export function useTaskDetail(taskToken: string | undefined) {
     },
     enabled: Boolean(taskToken),
     retry: 0,
+    refetchInterval: 5000,
   })
 }
 
@@ -130,7 +261,57 @@ export function useAcceptTask() {
   return useMutation<Task, Error, { taskId: string; activityId: string }>({
     mutationFn: (input) =>
       source.acceptTask(input.taskId, input.activityId, readOwnerToken(input.activityId)),
+    onSuccess: (_task, input) => {
+      invalidateActivity(queryClient, input.activityId)
+      invalidateMyWork(queryClient)
+    },
+  })
+}
+
+export function useRejectTask() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<Task, Error, { taskId: string; activityId: string; note: string }>({
+    mutationFn: (input) =>
+      source.rejectTask(input.taskId, input.activityId, readOwnerToken(input.activityId), input.note),
+    onSuccess: (_task, input) => {
+      invalidateActivity(queryClient, input.activityId)
+      invalidateMyWork(queryClient)
+    },
+  })
+}
+
+export function useIssueTaskToken() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<{ taskToken: string }, Error, { taskId: string; activityId: string }>({
+    mutationFn: (input) =>
+      source.issueTaskToken(input.taskId, input.activityId, readOwnerToken(input.activityId)),
     onSuccess: (_task, input) => invalidateActivity(queryClient, input.activityId),
+  })
+}
+
+export function useAddTaskAttachment() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<TaskAttachment, Error, AddTaskAttachmentInput>({
+    mutationFn: (input) => source.addTaskAttachment(input),
+    onSuccess: (_attachment, input) => {
+      void queryClient.invalidateQueries({ queryKey: keys.task(input.taskToken) })
+      invalidateAllBundles(queryClient)
+    },
+  })
+}
+
+export function useRemoveTaskAttachment() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<{ ok: boolean }, Error, { taskToken: string; attachmentId: string }>({
+    mutationFn: (input) => source.removeTaskAttachment(input.taskToken, input.attachmentId),
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({ queryKey: keys.task(input.taskToken) })
+      invalidateAllBundles(queryClient)
+    },
   })
 }
 

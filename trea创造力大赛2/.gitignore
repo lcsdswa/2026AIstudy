@@ -3,4 +3,5 @@ dist
 .env
 .env.local
 backend/.temp
+backend/data
 *.log

@@ -4,8 +4,13 @@ import {
   readOwnerToken,
   useActivities,
   useDeleteActivity,
+  useMarkMessagesRead,
+  useMessages,
+  useMyTasks,
 } from '@/hooks/useDataSource'
-import type { ActivitySummary } from '@/lib/dataTypes'
+import { useAuth } from '@/hooks/useAuth'
+import { formatDue } from '@/lib/format'
+import type { ActivitySummary, MyTask } from '@/lib/dataTypes'
 
 function ChevronIcon() {
   return (
@@ -61,9 +66,50 @@ function TrashIcon() {
   )
 }
 
+function BellIcon() {
+  return (
+    <svg
+      className="od-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21a2 2 0 0 0 4 0" />
+    </svg>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      className="od-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  )
+}
+
 function hasEnded(activity: ActivitySummary): boolean {
   if (activity.status === 'archived') return true
   return activity.endsAt !== null && new Date(activity.endsAt).getTime() <= Date.now()
+}
+
+function myTaskStatus(task: MyTask): string {
+  if (task.status === 'done') return '已通过'
+  if (task.reviewNote) return '已退回'
+  if (task.status === 'submitted') return '待验收'
+  return '待提交'
 }
 
 function ActivityRow({
@@ -100,9 +146,27 @@ function ActivityRow({
 
 export default function Home() {
   const activitiesQuery = useActivities()
+  const messagesQuery = useMessages()
+  const myTasksQuery = useMyTasks()
+  const markMessagesRead = useMarkMessagesRead()
   const deleteActivity = useDeleteActivity()
+  const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const [showMessages, setShowMessages] = useState(false)
+
+  const messages = messagesQuery.data ?? []
+  const myTasks = myTasksQuery.data ?? []
+  const unread = messages.filter((message) => message.readAt === null).length
+
+  function openMessages(): void {
+    setShowMessages(true)
+    if (unread > 0) {
+      void markMessagesRead.mutateAsync(
+        messages.filter((message) => message.readAt === null).map((message) => message.id),
+      )
+    }
+  }
 
   const flash = (location.state as { flash?: string } | null)?.flash ?? null
   const [flashText, setFlashText] = useState<string | null>(null)
@@ -132,8 +196,11 @@ export default function Home() {
   }
 
   function renderActive(activity: ActivitySummary): ReactNode {
-    // 只有本机创建活动时保存了 ownerToken 的总负责人才能修改
-    const owned = readOwnerToken(activity.id) !== ''
+    // 有创建者账号时只认账号；没有账号的历史活动才回退到本机 ownerToken
+    const owned =
+      activity.ownerUserId != null
+        ? user !== null && activity.ownerUserId === user.id
+        : readOwnerToken(activity.id) !== ''
 
     if (confirmingId === activity.id) {
       return (
@@ -191,8 +258,31 @@ export default function Home() {
     <section className="screen" id="screen-home" aria-label="我的活动">
       <div className="scr-body">
         <div className="page-col">
-          <header className="scr-head">
-            <h1 className="h1">我的活动</h1>
+          <header className="scr-head home-head">
+            <div>
+              <h1 className="h1">我的活动</h1>
+              {user !== null ? <p className="small muted">{user.name} · {user.studentId}</p> : null}
+            </div>
+            <div className="home-head-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={logout}
+              >
+                退出
+              </button>
+              <button
+                type="button"
+                className="icon-btn message-btn"
+                aria-label={`消息，${unread} 条未读`}
+                onClick={openMessages}
+              >
+                <BellIcon />
+                {unread > 0 ? (
+                  <span className="message-badge">{unread > 99 ? '99+' : unread}</span>
+                ) : null}
+              </button>
+            </div>
           </header>
           <div className="rule" />
 
@@ -204,17 +294,51 @@ export default function Home() {
 
           {activitiesQuery.isError ? (
             <div className="empty">
-              <p>数据异常，请稍后重试</p>
+              <p>
+                {activitiesQuery.error instanceof Error
+                  ? activitiesQuery.error.message
+                  : '数据异常，请稍后重试'}
+              </p>
               <button type="button" className="btn btn-primary" onClick={() => void activitiesQuery.refetch()}>
                 重试
               </button>
             </div>
           ) : null}
 
-          {activitiesQuery.isSuccess && activities.length === 0 ? (
+          {activitiesQuery.isSuccess && activities.length === 0 && myTasks.length === 0 ? (
             <div className="empty">
               <p>还没有活动</p>
             </div>
+          ) : null}
+
+          {myTasks.length > 0 ? (
+            <section className="home-sec" aria-label="我的分工">
+              <div className="home-sec-head">
+                <h2 className="h2">我的分工</h2>
+              </div>
+              <ul className="msg-list">
+                {myTasks.map((task) => (
+                  <li key={task.id}>
+                    <button
+                      type="button"
+                      className="msg-item"
+                      onClick={() => navigate(`/task/${task.id}`)}
+                    >
+                      <span className="msg-title">{task.title}</span>
+                      <span className="msg-meta">
+                        {task.activityTitle}
+                        {task.departmentName !== null ? ` · ${task.departmentName}` : ''} ·{' '}
+                        {myTaskStatus(task)}
+                        {task.dueAt !== null ? ` · 截止 ${formatDue(task.dueAt)}` : ''}
+                      </span>
+                      {task.reviewNote !== null && task.reviewNote !== '' ? (
+                        <span className="msg-time">退回原因：{task.reviewNote}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
 
           {activities.length > 0 ? (
@@ -254,6 +378,66 @@ export default function Home() {
           </Link>
         </div>
       </footer>
+
+      {showMessages ? (
+        <div className="layer" role="dialog" aria-modal="true" aria-label="消息">
+          <button
+            type="button"
+            className="layer-veil"
+            aria-label="关闭"
+            onClick={() => setShowMessages(false)}
+          />
+          <div className="sheet">
+            <header className="sheet-head">
+              <div className="sheet-title">
+                <span className="crumb">消息</span>
+                <h2 className="h2">我的消息</h2>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="关闭"
+                onClick={() => setShowMessages(false)}
+              >
+                <CloseIcon />
+              </button>
+            </header>
+            <div className="sheet-body">
+              {messages.length === 0 ? (
+                <p className="group-empty">暂无新消息</p>
+              ) : (
+                <ul className="msg-list">
+                  {messages.map((message) => (
+                    <li key={message.id}>
+                      <button
+                        type="button"
+                        className="msg-item"
+                        onClick={() => {
+                          setShowMessages(false)
+                          navigate(
+                            message.type === 'upload'
+                              ? `/a/${message.activityId}/info?task=${message.taskId}`
+                              : `/task/${message.taskId}`,
+                          )
+                        }}
+                      >
+                        <span className="msg-title">{message.title}</span>
+                        <span className="msg-meta">
+                          {message.activityTitle} · {message.taskTitle}
+                        </span>
+                        {message.body !== null && message.body !== '' ? (
+                          <span className="msg-time">{message.body}</span>
+                        ) : null}
+                        <span className="msg-time tabular">{formatDue(message.createdAt)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {flashText ? (
         <div className="copy-toast" role="status" aria-live="polite">

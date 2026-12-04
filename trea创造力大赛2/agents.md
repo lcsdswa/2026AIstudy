@@ -1,171 +1,228 @@
 # agents.md
 
-本文件是 AI 编码代理进入本仓库时的统一约定。改动任何代码前先读本文件，再按需查阅 4 份规格文档。
+本文件是 AI 编码代理进入本仓库时的统一约定。**先读本文件，再改代码**。实现与本文冲突时，以本文和当前代码为准，并同步回改 4 份规格文档。
+
+最后核对：2026-12-04 · 对应当前可运行版本（登录名单 + 本地 Node 后端 + 只读活动链接）。
 
 ## 一、项目概览
 
 - 产品：**派活** — 校园活动的分工与交付工具。
-- 赛事：TRAE AI 创造力大赛 · **校园生活**赛道。
-- 核心闭环：建活动 → 活动分工 → 参与者免登录提交 → 查看进度 → 归档。
-- 它**不是表单工具**。现有工具把「收集」当终点，我们把「分工」当起点。
-- 三条不可替代点：任务自带提交项 / 认领率（哪几项还没人接）/ 卡点定位（卡在谁那）。
+- 赛事：TRAE AI 创造力大赛 · 校园生活赛道。
+- 核心闭环：**名单内登录 → 建活动 → 按姓名分工 → 参与者登录提交 → 总负责人验收/退回 → 消息回到个人账号**。
+- 它**不是表单工具**：主体是「谁负责哪一块」，不是「谁填了一张表」。
+- 三个不可替代点：任务自带提交项 / 认领率（哪几项没人接）/ 卡点定位（卡在谁那）。
 
-## 二、当前阶段
+## 二、当前实际状态
 
-- 4 份规格文档已定稿。前端已按设计稿完成 9 个页面，数据层当前是 localStorage 实现（`DataSource` 接口可整体替换）。
-- `backend/` 下的 DDL、RPC 与 Edge Function 作为后端蓝图保留，尚未接入；接入时只新增一个 `DataSource` 实现，页面不改。
-- 建模已冻结：`activity → department → task → task_field / task_submission`，不再回退通用表单引擎。
-- P0 范围：建活动、活动分工、参与者提交、进度查看与归档。P1（公开报名收集、甘特图、多组织者、邮件短信）本阶段不做。
-- 每天 1–2 小时的现实节奏下，宁可压功能，不要压测试时间。
+已实现并验证：
 
-## 三、目录结构约定
+- 登录：只有名单内的「姓名 + 学号」能登录；姓名与学号必须来自同一行。
+- 总负责人：创建活动的人就是总负责人，按账号判定，可改名、删除、分工、验收。
+- 参与者：被写进分工负责人姓名的人，登录后首页出现「我的分工」；可上传材料、重新提交。
+- 消息：退回/验收写进每位负责人自己的账号；参与者上传后给总负责人写一条未读提醒。
+- 活动链接：`/#/share?d=...` 是**公开只读快照**，未登录也能看，页面上没有任何操作按钮。
+- 数据：活动、部门、分工、提交项、附件、消息、账号、会话全部落库。
+- 上传限制：单文件 ≤ 1.5MB，每条分工最多 3 个文件，请求体 ≤ 8MB。
+
+未接入 / 已移除：
+
+- 未接入 AI 模型调用；`/a/:id/ai` 是手工「活动分工」确认页，不是模型生成。
+- 已移除邮件通知、邮箱收集、提交链接入口。`/t/:token` 仅为历史链接保留，正常流程不再生成。
+- 未实现导出 CSV、催办 UI、模板复用、多组织者。
+- 不做公开报名、多租户、即时通讯。
+
+## 三、运行方式
+
+本机 Node 不在 PATH；npm 走 `C:\node.js\node_modules\npm\bin\npm-cli.js`。
+
+```powershell
+# 构建前端（生成 frontend/index.html 单文件）
+cd frontend
+& "C:\node.js\node.exe" "C:\node.js\node_modules\npm\bin\npm-cli.js" run build
+
+# 启动后端（仓库根目录）
+& "C:\node.js\node.exe" backend\server.mjs
+```
+
+- 本机：`http://localhost:8787`
+- 同一 Wi-Fi：`http://<电脑局域网IP>:8787`
+- 后端监听 `0.0.0.0:8787`，同时托管 `frontend/index.html` 和 `/uploads/*`。
+- 前端在任意 http(s) 页面（除 5173/4173 开发端口）自动走同源后端；否则退回浏览器本地演示模式。
+- 开发：`npm run dev`，访问 `http://localhost:5173/`，会跳到 `frontend/app/index.html`。
+
+**网络限制（已确认）**：当前路由器 WAN 是 `10.24.30.12`（运营商 CGNAT），外网无法直连；Cloudflare / Tailscale / Supabase 在该网络被阻断。**不要承诺跨 Wi-Fi 或公网演示**，也不要再尝试 UPnP 端口映射。
+
+零依赖单文件版：`node paihuo-standalone.mjs`。前端、后端、默认名单全部在一个文件里；首次运行在文件旁生成 `paihuo-data/`（`db.json`、`uploads/`、`allowed-users/名单.csv`）。它是当前构建的快照，源码改动后需要重新生成。
+
+Docker：`Dockerfile` 监听 8080，`DATA_DIR=/data`，需把 `allowed-users`、`db.json`、`uploads` 放在挂载卷中。
+
+## 四、登录与名单
+
+- 名单目录：`backend/data/allowed-users/`（可用 `USERS_DIR` 覆盖）。
+- 支持 `.csv` / `.txt` / `.json`，可放多个文件；每行 `姓名,学号`。
+- 文件夹优先；只有文件夹不存在时才读 `backend/data/users.json`（该回退文件已删除）。
+- 登录必须**同一行的姓名与学号完全对应**；姓名会忽略空格和零宽字符，学号会忽略空白。
+- 错误码：`student_id_not_found`（学号不在名单）、`name_mismatch`（姓名对不上）。
+- 登录态存在 **sessionStorage**：当前标签页刷新保持登录；新开标签页、重开浏览器需要重新登录。服务端会话 30 天，仅作校验。
+- 退出会同时清除本地会话和服务端会话。
+
+## 五、角色与权限
+
+| 角色 | 判定 | 可做 | 不可做 |
+| --- | --- | --- | --- |
+| 总负责人 | `activity.owner_user_id = 当前用户` | 改/删活动、增删分工、验收/退回、看上传提醒 | — |
+| 参与者 | 分工负责人姓名包含当前用户姓名 | 看自己的分工、上传/删除自己的材料、重新提交 | 改活动、看别人的提交、验收 |
+| 访客 / 非参与人员 | 打开 `/share` 链接 | 只读查看活动详情 | 任何操作 |
+
+- 历史活动若没有 `ownerUserId`，才回退到本机 `ownerToken`；新活动只认账号。
+- 同一浏览器切换账号时，旧 `ownerToken` 不得让新账号获得负责人权限。
+
+## 六、目录结构（实际）
 
 ```text
 agents.md                    本文件
-01-参赛方案.md ... 04-UI设计文档.md   规格文档，只读，不得删改或移动
-frontend/                    前端工程（唯一运行载体）
-├─ index.html                构建产物：单文件，双击即用，禁止手改
-├─ app/index.html            Vite 源码入口（开发期入口，构建后复制为 frontend/index.html）
-├─ scripts/package.mjs       构建后把单文件产物写入 frontend/index.html
-├─ package.json              前端依赖与 npm 脚本
-├─ vite.config.ts            base './' + 单文件内联 + 开发入口重定向
-├─ tsconfig.json             TS 严格模式与 @ 别名
+01-参赛方案.md ... 04-UI设计文档.md   规格文档
+frontend/
+├─ index.html                构建产物（单文件，后端直接托管）
+├─ app/index.html            开发入口
+├─ scripts/package.mjs       构建后写入 frontend/index.html
 └─ src/
-   ├─ app/router.tsx         10 条路由
-   ├─ app/layout.tsx         移动优先容器
-   ├─ pages/                 Home / NewActivity / JoinActivity / ActivityDetail / EditActivity / SharedActivity / AiConfirm / Join / Archive
-   ├─ components/            ProgressRing / ActivityView
-   ├─ lib/                   dataTypes / dataSource / localDataSource / format / newDraft / share
-   ├─ hooks/                 useDataSource
-   └─ styles/                design.css（设计稿原样落地，唯一样式来源）/ globals.css
-backend/                     后端蓝图（Supabase，尚未接入）
-├─ migrations/001_init.sql   8 表 + RLS + 12 个 RPC
-├─ functions/                ai-split / ai-nudge / _shared
-└─ seed.sql                  演示种子数据
+   ├─ app/router.tsx         11 条路由
+   ├─ app/layout.tsx         登录门禁；/share 例外公开
+   ├─ pages/                 Login Home NewActivity JoinActivity ActivityDetail
+   │                         EditActivity AiConfirm Join SharedActivity Archive
+   ├─ components/            ProgressRing ActivityView TaskReviewSheet
+   ├─ hooks/                 useAuth useDataSource
+   ├─ lib/                   dataTypes dataSource localDataSource
+   │                         supabaseDataSource session format newDraft share clipboard
+   └─ styles/                design.css（唯一样式来源）globals.css
+backend/
+├─ server.mjs                零依赖 Node 后端（RPC + 静态页 + 附件）
+├─ migrations/               001_init → 002_app_backend → 003_owner_messages → 004_auth
+└─ data/                     运行时数据（已 gitignore）
+   ├─ db.json                活动/分工/账号/会话/消息
+   ├─ uploads/               附件文件
+   └─ allowed-users/         登录名单（唯一名单来源）
 ```
 
-- 不新增与该结构无关的顶层文件；不删除、不重写 4 份规格文档。
+不要新增无关顶层文件；不要删除或移动 4 份规格文档。
 
-## 四、技术栈与架构边界
+## 七、技术栈与架构边界
 
-### 4.1 必选栈
-
-| 层 | 选择 |
+| 层 | 实际选择 |
 | --- | --- |
-| 前端 | React 18 + TypeScript + Vite |
-| 样式 | 纯 CSS（`src/styles/design.css`，OKLCH 变量），不使用 Tailwind |
-| 数据 | TanStack Query + `DataSource` 接口（当前实现：localStorage） |
-| 表单 | 受控 React state |
-| 后端 | Supabase（蓝图保留，当前未接入） |
-| 部署 | 纯静态托管，单文件 HTML |
+| 前端 | React 18 + TypeScript + Vite 5 |
+| 样式 | 纯 CSS（`src/styles/design.css`，OKLCH 变量），**不用 Tailwind** |
+| 数据 | TanStack Query v5 + `DataSource` 接口 |
+| 后端 | 零依赖 Node `backend/server.mjs`；Supabase 为可选蓝图 |
+| 部署 | 单文件 HTML + Node 单进程；或 Docker |
+| 表单 | 受控 React state，不用 react-hook-form / zod |
 
-### 4.2 鉴权与数据访问
+边界：
 
-- 三角色三凭据：组织者 `owner_token`（存 localStorage）、参与者 `task_token`（绑定单个 task）、参与者活动链接 `/share` 只读。
-- **前端不直连表**：所有读写经 `SECURITY DEFINER` RPC，RPC 内部自行校验 token。
-- token 由服务端 `encode(gen_random_bytes(24), 'base64url')` 生成，前端只存不猜；重新签发时旧值置空。
-- 角色：总负责人按本机 `ownerToken` 判定，只有匹配才能改名、删除、分工、催办；参与者通过活动链接只读查看，可把活动添加到本机列表，但不能修改活动。
+1. 前端不直连表；本地走 `/rest/v1/rpc/<fn>`，Supabase 走同名 RPC。
+2. `src/lib/dataSource.ts` 是唯一读写接口；页面不得绕过。
+3. 不在前端写死任何密钥、账号密码、外部服务 Key。
+4. 不引入第二个后端、第二套鉴权或表单引擎。
+5. 单文件上传 ≤ 1.5MB、每条分工 ≤ 3 个文件；这是前后端共同限制。
 
-### 4.3 不可协商的边界
+## 八、数据模型
 
-1. 不使用 Supabase Auth，不做注册 / 登录 / 找回密码。
-2. 前端禁止直接查表，一律经 `src/lib/dataSource.ts` 接口（当前由 `localDataSource.ts` 实现）。
-3. 所有表开启 row level security 且**不建任何 permissive policy**，不给 `anon` 角色表权限。
-4. AI Key 只存 Edge Function 环境变量，前端代码与构建产物中不得出现。
-5. 纯静态部署，部署平台不运行 Node 进程。
-6. 单文件上传 ≤ 10MB。
-7. 建表顺序固定：`pgcrypto` → 8 张表 → 索引 → 统一开 RLS。
-8. 不引入其他后端、鉴权方案或表单库；提交项挂任务，不挂活动。
+### 8.1 本地 Node（`backend/data/db.json`）
 
-## 五、兼容性与质量矩阵
-
-| 项 | 要求 |
+| 集合 | 关键字段 |
 | --- | --- |
-| 浏览器 | iOS Safari 16+ / 微信内置（iOS+安卓）/ 安卓 Chrome / 桌面 Chrome |
-| 视口 | 375 主视口；768 两列；1080 container 左对齐 |
-| 性能 | 首屏 < 1.5s（4G）、JS < 200KB gzip、单页请求 ≤ 5 |
-| 数据量 | 超 50 条分页，每页 20 |
+| `activities` | id, title, kind, startsAt, endsAt, note, ownerToken, ownerUserId, status, archivedAt |
+| `departments` | id, activityId, name, sort, headcount |
+| `tasks` | id, activityId, departmentId, seq, title, assigneeName, assigneeNames[], dueAt, status, reviewNote, reviewedAt |
+| `fields` | id, taskId, label, type, required, active, sort |
+| `submissions` | id, taskId, fieldId, valueText, fileUrl, status, submittedAt |
+| `attachments` | id, taskId, name, mime, size, path, uploadedAt, uploaderUserId |
+| `appUsers` | id, name, studentId, createdAt |
+| `sessions` | token, userId, createdAt, expiresAt |
+| `messages` | id, userId, activityId, taskId, type, title, body, createdAt, readAt |
 
-- 降级：AI 超时 → 模板；数据库不可达 → 缓存快照 + 「数据可能不是最新」；token 失效 → 清 token 回首页；文件超限 → 提交前拦截。
-- 质量门禁（提交前全绿）：无运行时错误；无第三方网络请求；重现租户下 375/768/1080 无横向滚动；对比度 ≥4.5:1；触控区 ≥44×44；弱网与断网可走通黄金路径。
+### 8.2 Supabase（可选）
 
-## 六、代码组织约定
+依次执行 `001_init.sql` → `002_app_backend.sql` → `003_owner_messages.sql` → `004_auth.sql`。
 
-- `src/lib/dataSource.ts` 是全部读写方法的**唯一接口**，入参出参类型集中在 `dataTypes.ts`，其他模块不得重复声明。
-- 单向数据流：用户事件 → 调用 mutation → Query 缓存失效 → 重新查询渲染。
-- 服务端状态全部交给 TanStack Query，组件不另存副本；表单用受控 state。
-- 每个页面必须实现 loading / empty / error 三态；空状态是「一行字 + 一个按钮」，无插画。
-- AI 调用暂未接入；当前无任何外发请求。
+- 001：8 张基础表 + RLS + 基础 RPC。
+- 002：新增 `note`、`headcount`、`assignee_names`、验收字段、`task_attachment`，并重定义应用层 RPC。
+- 003：总负责人按 token 聚合待验收消息。
+- 004：`app_user` / `app_session` / `app_message`、`activity.owner_user_id`，以及登录、我的分工、按人消息 RPC。
 
-## 七、数据模型与进度口径
-
-| 表 | 职责 |
-| --- | --- |
-| `activity` | 活动主表，含 `owner_token`、`status` |
-| `department` | 部门，按 `sort` 排序 |
-| `task` | 分工最小单位，含 `assignee_name`、`due_at`、`task_token`、`seq` |
-| `task_field` | 该任务要交什么（1:N 挂 task） |
-| `task_submission` | 参与者交了什么 |
-| `activity_template` | 模板复用 |
-| `activity_event` | 审计与可观测 |
-| `ai_invocation` | AI 可验证性证据 |
-
-进度口径（唯一答案，不得另立）：
+### 8.3 进度口径（唯一答案）
 
 | 概念 | 定义 |
 | --- | --- |
-| 任务完成 | 该任务下所有 active `task_field` 都有 `status='approved'` 的提交 |
-| 部分提交 | 至少 1 项已交未齐，显示 `2/3` |
-| 未认领 | `assignee_name IS NULL` |
-| 逾期 | `due_at < now()` 且未完成 |
+| 提交项完成 | 该字段存在 `submitted` 或 `approved` 的提交 |
+| 任务完成 | `status='done'`，或所有 active 字段都已有提交 |
+| 部分提交 | 至少 1 项已交未齐，显示 `done/total` |
+| 未认领 | `assigneeName` 为空 |
+| 逾期 | `dueAt < now()` 且任务未完成 |
 | 整体进度 | 已完成任务数 /（总任务数 − 已取消任务数） |
 
-## 八、运行与验证
+## 九、RPC 与消息
 
-> 本机 npm 不在 PATH，官方源不可达；`.npmrc` 已固定 `registry.npmmirror.com`。
+- 登录：`login` / `me` / `logout`。
+- 我的：`list_my_activities` / `list_my_tasks` / `get_my_task` / `submit_my_field` / `add_my_attachment` / `remove_my_attachment`。
+- 消息：`list_messages` / `mark_messages_read`。
+- 负责人：`create_activity_as_user` / `get_activity_as_user` / `update_activity_as_user` / `delete_activity_as_user` / `upsert_task_as_user` / `delete_task_as_user` / `accept_task_as_user` / `reject_task_as_user`。
+- 历史 token 接口保留但 UI 不再使用：`issue_task_token` / `get_task_by_token` / `submit_field` / `add_task_attachment` / `remove_task_attachment` / `list_owner_activities` / `list_owner_messages`。
 
-| 动作 | 命令 | 通过标准 |
+消息类型：
+
+| 类型 | 收件人 | 触发 |
 | --- | --- | --- |
-| 装依赖 | `& "C:\node.exe" "C:\node_modules\npm\bin\npm-cli.js" --prefix frontend install` | 退出码 0 |
-| 开发 | 同上 `--prefix frontend run dev` | 首页可打开 |
-| 类型检查 | 同上 `--prefix frontend run typecheck` | 无错误 |
-| 构建 | 同上 `--prefix frontend run build` | 生成单文件 `frontend/index.html`，无 sourcemap |
-| 双击预览 | 直接打开 `frontend/index.html` | JS/CSS 已内联，无需服务器；路由为 hash 形式 |
-| 开发入口 | `http://localhost:5173/` | 自动跳转 `/app/index.html`（`frontend/index.html` 是构建产物，勿手改） |
-| 数据库 | 按 `backend/migrations/001_init.sql` 执行（需先安装 Supabase CLI） | 后端接入后执行，8 表齐全 |
-| 本地数据 | 浏览器 localStorage 键 `paihuo:db:v4` | 清空该键即回到空库 |
+| `upload` | 活动总负责人 | 参与者上传材料（同一条分工未读只保留一条） |
+| `rejected` | 每位负责人账号 | 总负责人退回，正文是退回原因 |
+| `accepted` | 每位负责人账号 | 总负责人验收通过 |
 
-部署前逐条打勾：`frontend/dist/` 无 sourcemap → `frontend/index.html` 双击可用、无外链 → **站点可见性手动切公开** → 手机 4G 冷启动 <3s → 微信内可打开并提交 → `robots.txt` 不屏蔽抓取。
+## 十、运行与验证
 
-## 九、设计与文案规范
+| 动作 | 命令 / 操作 | 通过标准 |
+| --- | --- | --- |
+| 类型检查 | `npm run typecheck`（在 frontend） | 退出码 0 |
+| 构建 | `npm run build`（在 frontend） | 生成单文件 `frontend/index.html` |
+| 启动 | `node backend/server.mjs` | 8787 可访问，`/health` 返回 ok |
+| 登录 | 名单账号登录 | 成功进入首页；错误提示能区分学号/姓名问题 |
+| 黄金路径 | 负责人建活动→分工→参与者提交→负责人退回→参与者重传→验收 | 步步有消息/状态变化 |
+| 只读链接 | 未登录打开 `/share?d=...` | 能看到详情，无任何按钮 |
 
-- 色彩：OKLCH 暖调中性，禁纯白纯黑、禁 rgba 叠色、一律实色；accent（墨蓝）全站 ≤10%。
-- 字体：不引 webfont，用 `PingFang SC, HarmonyOS Sans, Noto Sans SC, system-ui`；mono 只用于任务编号 `#A-01`；数字 `tabular-nums`。
-- 层次：无阴影，用 1px hairline + 间距建立；任务列表是线不是卡片，禁止卡片嵌套。
-- 动效：只允许状态色条展开（120ms）与进度条宽度过渡（280ms），统一 `cubic-bezier(0.16,1,0.3,1)`，禁弹跳。
-- 文案：零感叹号；不出现「智能 / 一键 / 赋能 / 轻松 / 高效」；CTA = 动词 + 对象。
-- 12 条 Don'ts 与 AI Slop 10 问见 `04-UI设计文档.md` 第 11 层与第 11 节，交付前逐条自查。
+提交前检查：`tsc --noEmit`、`vite build`、黄金路径、手机同 Wi-Fi 打开。
 
-## 十、无障碍
+## 十一、UI 与文案
 
-对比度 ≥4.5:1；正文 15px 起；触控区 ≥44×44；焦点环 2px accent、`outline-offset: 2px`，不用 `outline:none`；任务行为 `li`、列表 `ul`、按钮用 `button`；尊重 `prefers-reduced-motion`；表单错误显示在字段下方，不弹全局 toast。
+- 暖调中性色、无阴影、hairline 分隔、列表是线不是卡片。
+- 不使用任务编号 `#A-01`；列表直接从任务名开始。
+- 不用 emoji、渐变、毛玻璃、霓虹色、外部字体/图标库。
+- 零感叹号；不出现「智能 / 一键 / 赋能 / 轻松 / 高效」；CTA = 动词 + 对象。
+- 触控区 ≥44×44；正文 15px 起；焦点环 2px accent；尊重 `prefers-reduced-motion`。
+- 每个页面具备 loading / empty / error 三态；错误文案说人话，不暴露堆栈。
 
-## 十一、边界与禁止事项
+## 十二、清理与数据卫生
 
-- 不做：登录注册、公开报名收集、甘特图、多组织者协作、邮件短信提醒、多租户。
-- 不记录与展示参与者敏感信息；不引入外部字体、CDN、图片与图标库（图标用内联 1.5px 线性 SVG）。
-- 不引入第二个后端或第二套鉴权；不引入第三方表单引擎。
-- 不声称实现了尚未实现的功能；证据缺失时只能标注为自测。
-- 任何密钥、token 禁止进入前端代码、构建产物与仓库，一律走环境变量。
-- 每完成一个模块即留证据（截图 + Session ID 自行保管）；不在截止日当天部署。
+- `backend/data/` 是运行时数据，**不进仓库**；不要提交 `db.json`、`uploads/`、名单。
+- 删除活动必须走接口（会级联删分工、提交、附件文件和消息），不要只手删 `db.json` 一行。
+- 测试产生的活动（如标题为 `1`、`测试`）在交付前清理；保留真实演示数据需在文档中注明。
+- 构建产物 `frontend/dist/` 可随时重建；`frontend/index.html` 是后端实际托管的文件。
+- 已删除：`frontend/src/lib/notify.ts`（邮件）、`backend/port-forward.mjs`（CGNAT 下无效）、`backend/data/users.json`（旧回退名单）。
 
-## 十二、文档索引
+## 十三、禁止事项
+
+- 不声称实现了未实现的功能；AI、邮件、导出、跨公网都不在当前版本。
+- 不在前端或仓库写入密钥、token、真实学生隐私数据。
+- 不绕过 `DataSource` 直接 fetch 表，不引入 Tailwind / 第二套鉴权。
+- 不删除或重写 4 份规格文档来「让文档好看」；文档必须与代码同步。
+- 不在截止日当天部署；不承诺当前网络下无法验证的跨网能力。
+
+## 十四、文档索引
 
 | 文档 | 权威范围 |
 | --- | --- |
-| `01-参赛方案.md` | 赛事规则、评分拆解、竞争格局、排期、红线 |
-| `02-需求文档-PRD-v1.0.md` | 产品定义、建模决策、8 表、P0 功能、AI 契约、逆向流程 |
-| `03-开发文档-TDD-v1.0.md` | 技术栈、DDL、12 个 RPC、Edge Function、部署、验收 |
-| `04-UI设计文档.md` | 11 层 token、组件规格、9 屏、状态矩阵、文案表 |
+| `01-参赛方案.md` | 赛事规则、评分、竞争格局、排期、红线 |
+| `02-需求文档-PRD-v1.0.md` | 产品定义、角色、功能、流程、边界 |
+| `03-开发文档-TDD-v1.0.md` | 技术栈、数据模型、RPC、部署、验收 |
+| `04-UI设计文档.md` | token、组件、页面、状态矩阵、文案 |
 
-冲突时裁决顺序：**03 技术 > 02 业务 > 04 视觉 > 01 动机**；改动实现后必须回改对应文档，保持文档与代码同步。
+冲突裁决：**代码与 03 技术 > 02 业务 > 04 视觉 > 01 动机**。改实现后必须同步文档。

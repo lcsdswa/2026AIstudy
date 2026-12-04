@@ -24,6 +24,7 @@ export const router = createHashRouter([
       { path: '/a/:id/edit', element: <EditActivity /> },
       { path: '/a/:id/ai', element: <AiConfirm /> },
       { path: '/t/:token', element: <Join /> },
+      { path: '/task/:taskId', element: <Join /> },
       { path: '/share', element: <SharedActivity /> },
       { path: '/a/:id/archive', element: <Archive /> },
     ],

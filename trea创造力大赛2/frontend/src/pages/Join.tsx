@@ -1,8 +1,21 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { useSubmitField, useTaskDetail } from '@/hooks/useDataSource'
+import { Link, useParams } from 'react-router-dom'
+import { AttachmentList } from '@/components/TaskReviewSheet'
+import {
+  useAddMyTaskAttachment,
+  useAddTaskAttachment,
+  useMyTaskDetail,
+  useRemoveMyTaskAttachment,
+  useRemoveTaskAttachment,
+  useSubmitField,
+  useSubmitMyField,
+  useTaskDetail,
+} from '@/hooks/useDataSource'
 import { formatDue } from '@/lib/format'
 import type { Submission, TaskField } from '@/lib/dataTypes'
+
+const MAX_ATTACHMENT_BYTES = 1.5 * 1024 * 1024
+const MAX_ATTACHMENTS = 3
 
 function isSubmitted(submission: Submission | undefined): boolean {
   return submission !== undefined && (submission.status === 'submitted' || submission.status === 'approved')
@@ -16,18 +29,39 @@ function latestSubmittedAt(submissions: Submission[]): string | null {
   return new Date(Math.max(...times)).toISOString()
 }
 
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+    reader.onerror = () => reject(new Error('读取失败'))
+    reader.readAsDataURL(file)
+  })
+}
+
 export default function Join() {
-  const { token } = useParams<{ token: string }>()
-  const detailQuery = useTaskDetail(token)
+  const { token, taskId } = useParams<{ token?: string; taskId?: string }>()
+  const legacyQuery = useTaskDetail(token)
+  const myQuery = useMyTaskDetail(taskId)
+  const detailQuery = taskId !== undefined ? myQuery : legacyQuery
   const submitField = useSubmitField()
+  const submitMyField = useSubmitMyField()
+  const addAttachment = useAddTaskAttachment()
+  const addMyAttachment = useAddMyTaskAttachment()
+  const removeAttachment = useRemoveTaskAttachment()
+  const removeMyAttachment = useRemoveMyTaskAttachment()
 
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [localSubmittedAt, setLocalSubmittedAt] = useState<string | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
 
   const detail = detailQuery.data
+  const attachments = detail?.task.attachments ?? []
+  const reviewed = detail?.task.status === 'done'
+  const rejected = !reviewed && Boolean(detail?.task.reviewNote)
   const submissionByField = new Map<string, Submission>(
     detail ? detail.submissions.map((submission) => [submission.fieldId, submission]) : [],
   )
@@ -65,17 +99,55 @@ export default function Join() {
     try {
       for (const field of detail.fields) {
         const value = valueFor(field).trim()
-        await submitField.mutateAsync({
-          taskToken: token ?? '',
-          fieldId: field.id,
-          valueText: field.type === 'file' ? null : value === '' ? null : value,
-          fileUrl: field.type === 'file' ? (value === '' ? null : value) : null,
-        })
+        const valueText = field.type === 'file' ? null : value === '' ? null : value
+        const fileUrl = field.type === 'file' ? (value === '' ? null : value) : null
+        if (taskId !== undefined) {
+          await submitMyField.mutateAsync({ taskId, fieldId: field.id, valueText, fileUrl })
+        } else {
+          await submitField.mutateAsync({
+            taskToken: token ?? '',
+            fieldId: field.id,
+            valueText,
+            fileUrl,
+          })
+        }
       }
       setEditing(false)
       setLocalSubmittedAt(new Date().toISOString())
     } catch (error) {
       setSubmitError('数据异常，请稍后重试')
+    }
+  }
+
+  async function handleUpload(file: File): Promise<void> {
+    setUploadError(null)
+    if (attachments.length >= MAX_ATTACHMENTS) {
+      setUploadError(`最多上传 ${MAX_ATTACHMENTS} 个文件`)
+      return
+    }
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setUploadError('单个文件不要超过 1.5MB')
+      return
+    }
+
+    setUploading(true)
+    try {
+      const dataUrl = await readAsDataUrl(file)
+      const payload = {
+        name: file.name,
+        mime: file.type === '' ? 'application/octet-stream' : file.type,
+        size: file.size,
+        dataUrl,
+      }
+      if (taskId !== undefined) {
+        await addMyAttachment.mutateAsync({ taskId, ...payload })
+      } else {
+        await addAttachment.mutateAsync({ taskToken: token ?? '', ...payload })
+      }
+    } catch {
+      setUploadError('数据异常，请稍后重试')
+    } finally {
+      setUploading(false)
     }
   }
 
@@ -90,6 +162,12 @@ export default function Join() {
     <section className="screen" id="screen-submit" aria-label="任务提交">
       <div className="scr-body">
         <div className="page-col">
+          <div className="head-top">
+            <Link to="/" className="btn btn-ghost btn-compact">
+              ← 返回我的活动
+            </Link>
+          </div>
+
           {detailQuery.isLoading ? (
             <div className="empty">
               <p>正在核对链接…</p>
@@ -98,7 +176,11 @@ export default function Join() {
 
           {detailQuery.isError ? (
             <div className="empty">
-              <p>这个链接已经失效，请联系活动负责人</p>
+              <p>
+                {taskId !== undefined
+                  ? '这项分工不属于你，或已被删除'
+                  : '这个链接已经失效，请联系活动负责人'}
+              </p>
             </div>
           ) : null}
 
@@ -112,11 +194,78 @@ export default function Join() {
               </aside>
 
               <div className="submit-main">
-                {detail.fields.length === 0 ? (
-                  <div className="empty">
-                    <p>这项不用交东西</p>
+                {reviewed ? (
+                  <div className="review-banner is-done">
+                    已验收
+                    {detail.task.reviewedAt ? ` · ${formatDue(detail.task.reviewedAt)}` : ''}
                   </div>
                 ) : null}
+
+                {rejected ? (
+                  <div className="review-banner is-reject">
+                    <strong>验收未通过</strong>
+                    {detail.task.reviewedAt ? (
+                      <span className="review-time tabular">{formatDue(detail.task.reviewedAt)}</span>
+                    ) : null}
+                    <p>{detail.task.reviewNote}</p>
+                    <span className="review-hint">请修改后重新上传</span>
+                  </div>
+                ) : null}
+
+                <section className="sheet-sec">
+                  <h2 className="h2">提交材料</h2>
+                  {attachments.length > 0 ? (
+                    <AttachmentList
+                      attachments={attachments}
+                      onRemove={
+                        reviewed
+                          ? undefined
+                          : (attachment) => {
+                              const request =
+                                taskId !== undefined
+                                  ? removeMyAttachment.mutateAsync({
+                                      taskId,
+                                      attachmentId: attachment.id,
+                                    })
+                                  : removeAttachment.mutateAsync({
+                                      taskToken: token ?? '',
+                                      attachmentId: attachment.id,
+                                    })
+                              void request.catch(() => setUploadError('数据异常，请稍后重试'))
+                            }
+                      }
+                    />
+                  ) : (
+                    <p className="group-empty">还没有上传材料</p>
+                  )}
+
+                  {!reviewed ? (
+                    <div className="field">
+                      <label className="label" htmlFor="task-upload">
+                        上传图片或文件
+                      </label>
+                      <input
+                        id="task-upload"
+                        className="input"
+                        type="file"
+                        disabled={uploading || attachments.length >= MAX_ATTACHMENTS}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0]
+                          event.target.value = ''
+                          if (file) void handleUpload(file)
+                        }}
+                      />
+                      <p className="due-line">
+                        {uploading
+                          ? '正在上传…'
+                          : `单个文件不超过 1.5MB，最多 ${MAX_ATTACHMENTS} 个`}
+                      </p>
+                      {uploadError ? <p className="field-error">{uploadError}</p> : null}
+                    </div>
+                  ) : null}
+                </section>
+
+                {detail.fields.length > 0 ? <h2 className="h2">提交内容</h2> : null}
 
                 {detail.fields.length > 0 && committed ? (
                   <div className="committed">
@@ -224,10 +373,10 @@ export default function Join() {
                     <button
                       type="button"
                       className="btn btn-primary btn-block"
-                      disabled={submitField.isPending}
+                      disabled={submitField.isPending || submitMyField.isPending}
                       onClick={() => void handleSubmit()}
                     >
-                      {submitField.isPending ? '正在提交…' : '提交'}
+                      {submitField.isPending || submitMyField.isPending ? '正在提交…' : '提交'}
                     </button>
                   </form>
                 ) : null}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { readOwnerToken, useActivityBundle, useUpdateActivity } from '@/hooks/useDataSource'
+import { useAuth } from '@/hooks/useAuth'
 import { composeDateTime, splitDateTime } from '@/lib/format'
 import type { ActivityBundle, ActivityKind } from '@/lib/dataTypes'
 
@@ -444,10 +445,14 @@ export default function EditActivity() {
   const { id } = useParams<{ id: string }>()
   const bundleQuery = useActivityBundle(id)
   const bundle = bundleQuery.data
+  const { user } = useAuth()
 
-  // 只有本机创建者（总负责人）可以修改活动
+  // 有创建者账号时只认账号；没有账号的历史活动才回退到本机 ownerToken
   const isOwner = Boolean(
-    bundle && readOwnerToken(bundle.activity.id) === bundle.activity.ownerToken,
+    bundle &&
+      (bundle.activity.ownerUserId != null
+        ? user !== null && bundle.activity.ownerUserId === user.id
+        : readOwnerToken(bundle.activity.id) === bundle.activity.ownerToken),
   )
 
   return (

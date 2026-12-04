@@ -9,6 +9,47 @@ export type TaskStatus = 'open' | 'submitted' | 'done' | 'cancelled'
 export type FieldType = 'text' | 'longtext' | 'file' | 'link'
 export type SubmissionStatus = 'draft' | 'submitted' | 'approved' | 'rejected'
 
+/** 登录账号：由数据库名单决定谁可以使用 */
+export interface AppUser {
+  id: string
+  name: string
+  studentId: string
+}
+
+export type AppMessageType = 'upload' | 'rejected' | 'accepted'
+
+/** 写入某个账号的数据：负责人收到上传提醒，参与者收到退回/通过通知 */
+export interface AppMessage {
+  id: string
+  userId: string
+  activityId: string
+  activityTitle: string
+  taskId: string
+  taskTitle: string
+  type: AppMessageType
+  title: string
+  body: string | null
+  createdAt: string
+  readAt: string | null
+}
+
+/** 参与者首页的「我的分工」 */
+export interface MyTask {
+  id: string
+  activityId: string
+  activityTitle: string
+  activityEnded: boolean
+  departmentName: string | null
+  title: string
+  dueAt: string | null
+  status: TaskStatus
+  reviewNote: string | null
+  reviewedAt: string | null
+  attachmentCount: number
+  done: number
+  total: number
+}
+
 export interface Activity {
   id: string
   title: string
@@ -18,6 +59,10 @@ export interface Activity {
   /** 新建活动时填写的特殊要求，未填为 null */
   note?: string | null
   ownerToken: string
+  /** 创建者在数据库中的账号；历史活动可能为空 */
+  ownerUserId?: string | null
+  /** 创建者姓名：建立活动的人就是总负责人 */
+  ownerName?: string | null
   status: ActivityStatus
   archivedAt: string | null
   createdAt: string
@@ -34,6 +79,17 @@ export interface Department {
   headcount?: number | null
 }
 
+/** 参与者上传的材料：本地演示版直接存 dataUrl */
+export interface TaskAttachment {
+  id: string
+  taskId: string
+  name: string
+  mime: string
+  size: number
+  dataUrl: string
+  uploadedAt: string
+}
+
 export interface Task {
   id: string
   activityId: string
@@ -48,6 +104,12 @@ export interface Task {
   status: TaskStatus
   taskToken: string | null
   nudgeCount: number
+  /** 参与者上传的材料 */
+  attachments?: TaskAttachment[]
+  /** 总负责人驳回时填写的原因 */
+  reviewNote?: string | null
+  /** 最近一次验收或驳回的时间 */
+  reviewedAt?: string | null
 }
 
 /** 任务带上派生进度：done / total 由 active 提交项与提交状态算出 */
@@ -88,6 +150,18 @@ export interface TaskDetail {
   submissions: Submission[]
 }
 
+/** 总负责人的待处理消息：参与者上传了材料，等待验收 */
+export interface OwnerMessage {
+  id: string
+  activityId: string
+  activityTitle: string
+  taskId: string
+  taskTitle: string
+  assigneeName: string | null
+  attachmentCount: number
+  latestUploadAt: string
+}
+
 export interface ActivityStats {
   done: number
   total: number
@@ -98,6 +172,7 @@ export interface ActivityStats {
 export interface ActivitySummary {
   id: string
   title: string
+  ownerUserId?: string | null
   status: ActivityStatus
   startsAt: string | null
   endsAt: string | null
@@ -155,6 +230,15 @@ export interface SubmitFieldInput {
   fieldId: string
   valueText?: string | null
   fileUrl?: string | null
+}
+
+/** 参与者通过提交链接上传材料 */
+export interface AddTaskAttachmentInput {
+  taskToken: string
+  name: string
+  mime: string
+  size: number
+  dataUrl: string
 }
 
 /** 任务完成：已验收，或所有 active 字段都有 status 为 approved 或 submitted 的提交 */

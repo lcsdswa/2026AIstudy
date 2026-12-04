@@ -119,7 +119,7 @@ body {
 .task-row {
   position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   gap: 6px;
   align-items: center;
   min-height: 56px;
@@ -141,7 +141,7 @@ body {
 .flag-soon { color: var(--soon-ink); }
 .assignee { font-size: 13px; line-height: 1.5; color: var(--ink-soft); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .assignee.is-empty { color: var(--muted); }
-.task-row.has-accept { grid-template-columns: 34px minmax(0, 1fr) 44px 48px; }
+.task-row.has-accept { grid-template-columns: minmax(0, 1fr) 44px 48px; }
 .task-accept {
   min-height: 28px; padding: 0 6px;
   border: 1px solid var(--accent); border-radius: 6px;
@@ -455,6 +455,11 @@ a.icon-btn, a.btn, a.activity-row { text-decoration: none; }
 .member-chip { display: inline-flex; align-items: center; gap: 4px; }
 .division-assignees .input-sm { width: 104px; min-height: 40px; padding: 0 10px; font-size: 13px; }
 .division-assignees .icon-btn-sm { width: 40px; height: 40px; }
+.division-contact { display: flex; align-items: center; gap: 8px; padding: 6px 0 0 40px; }
+.division-contact .input-sm { width: 220px; min-height: 40px; padding: 0 10px; font-size: 13px; }
+@media (max-width: 420px) {
+  .division-contact { padding-left: 32px; }
+}
 
 /* 新建活动：日期选择 + 手填时刻 */
 .datetime-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 8px; }
@@ -501,3 +506,138 @@ a.icon-btn, a.btn, a.activity-row { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .copy-toast { animation: none; opacity: 1; transform: translateX(-50%); }
 }
+
+/* 分工行：点击标题打开审核面板 */
+.task-open {
+  width: 100%; padding: 0;
+  border: 0; background: none;
+  color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+}
+.task-material { font-size: 11px; line-height: 1.3; color: var(--accent); }
+
+/* 审核面板与参与者上传 */
+.layer {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.layer-veil {
+  position: absolute; inset: 0;
+  border: 0; padding: 0;
+  background: oklch(22% 0.008 70 / 0.45);
+  cursor: pointer;
+}
+.sheet {
+  position: relative;
+  width: 100%; max-width: 560px; max-height: 88vh;
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  border-radius: 16px 16px 0 0;
+  border-top: 1px solid var(--line);
+}
+.sheet-head {
+  flex: none;
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 14px 8px 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-title { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.sheet-body {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px 24px;
+  overscroll-behavior: contain;
+}
+.sheet-sec { margin-top: 22px; }
+.sheet-sec:first-child { margin-top: 0; }
+.sheet-sec .h3,
+.sheet-sec .h2 { margin-bottom: 8px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.sheet-actions .btn { width: 100%; }
+
+.review-banner {
+  display: grid; gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  font-size: 13px; line-height: 1.5;
+  color: var(--ink-soft);
+}
+.review-banner + .review-banner { margin-top: 8px; }
+.review-banner.is-done { border-left-color: var(--done); color: var(--done); }
+.review-banner.is-reject { border-left-color: var(--late); color: var(--late-ink); }
+.review-banner.is-pending { border-left-color: var(--soon); color: var(--soon-ink); }
+.review-banner strong { font-size: 14px; }
+.review-banner p { color: var(--ink); font-size: 14px; }
+.review-time { font-size: 11px; color: var(--muted); }
+.review-hint { font-size: 12px; line-height: 1.5; color: var(--late-ink); }
+.sheet-sec .input + .label { margin-top: 14px; }
+
+.attach-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.attach-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px; align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.attach-thumb {
+  display: block; width: 56px; height: 56px;
+  border: 1px solid var(--line); border-radius: 8px;
+  overflow: hidden;
+}
+.attach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.attach-file {
+  display: grid; place-items: center;
+  width: 56px; height: 56px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--quiet);
+  color: var(--muted); font-size: 10px; letter-spacing: 0.08em;
+}
+.attach-main { display: grid; gap: 2px; min-width: 0; }
+.attach-name {
+  font-size: 14px; line-height: 1.4; color: var(--ink);
+  text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.attach-meta { font-size: 11px; line-height: 1.4; color: var(--muted); }
+.attach-open {
+  min-height: 44px; display: inline-flex; align-items: center;
+  padding: 0 4px;
+  font-size: 13px; color: var(--accent); text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .layer { align-items: center; padding: 24px; }
+  .sheet { border-radius: 14px; border: 1px solid var(--line); max-height: 82vh; }
+  .sheet-head { padding-left: 20px; }
+  .sheet-body { padding: 20px 20px 24px; }
+}
+
+/* 我的活动：消息入口与消息列表 */
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-head-actions { display: flex; align-items: center; gap: 8px; }
+.message-btn { position: relative; }
+.message-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px;
+  background: var(--late); color: var(--paper);
+  font-size: 10px; line-height: 17px; text-align: center; font-weight: 600;
+  pointer-events: none;
+}
+.msg-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.msg-item {
+  display: grid; gap: 2px;
+  width: 100%; padding: 14px 0;
+  border: 0; border-bottom: 1px solid var(--line);
+  background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.msg-title { font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.msg-meta { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.msg-time { font-size: 11px; line-height: 1.4; color: var(--muted); }
+@media (hover: hover) {
+  .msg-item:hover { background: var(--quiet); }
+}
+

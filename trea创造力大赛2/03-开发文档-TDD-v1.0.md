@@ -1,355 +1,227 @@
-# 开发文档 TDD · 派活 v1.0
+# 开发文档 TDD · 派活
 
 > 技术设计与实现规格
-> 2026-12-02 · 对应《02-需求文档-PRD-v1.0》
+> 版本 v1.1（实现对齐版）· 2026-12-04
+> 对应《02-需求文档-PRD-v1.0》与当前代码
 
 ---
 
-## 1. 技术栈定稿
+## 1. 技术栈（实际）
 
-| 层 | 选型 | 理由 |
-|---|---|---|
-| 前端 | React 18 + TypeScript + Vite | TS 让 AI 生成代码质量上一个台阶，编译期挡掉一批低级错误 |
-| 样式 | Tailwind CSS | 与《04-UI设计文档》的 token 一一对应，改一处不散架 |
-| 数据 | TanStack Query | 缓存 + 重试 + 乐观更新，省手写状态 |
-| 表单 | react-hook-form + zod | 与服务端共用 schema，校验只写一遍 |
-| 后端 | Supabase（Postgres + Storage + Edge Function） | 免运维、免费额度够、浏览器直连不占部署资源 |
-| 部署 | 纯静态托管（Vercel / TRAE 部署） | 无 Node 进程，规避部署平台限制 |
+| 层 | 选择 | 说明 |
+| --- | --- | --- |
+| 前端 | React 18 + TypeScript + Vite 5 | 严格模式，单文件构建 |
+| 样式 | 纯 CSS | `src/styles/design.css`，OKLCH 变量，无 Tailwind |
+| 数据 | TanStack Query v5 | 缓存、失效、轮询 |
+| 表单 | 受控 React state | 无 react-hook-form / zod |
+| 后端 | 零依赖 Node（`backend/server.mjs`） | 同源 RPC + 静态页 + 附件 |
+| 可选后端 | Supabase Postgres RPC | 001–004 迁移，未配置时不启用 |
+| 部署 | Node 单进程 / Docker / 单文件 HTML | 无服务器函数依赖 |
 
-**明确不做**：不用 Supabase Auth。省掉注册 / 登录 / 找回密码约 3 天，且微信内置浏览器天然兼容免登录方案。
-
-> 部署形态的关键前提：TRAE 一键部署只支持静态网页或无数据库的 Node 单进程。Supabase 是浏览器直连的外部 HTTPS 服务，不占部署平台资源，所以纯静态站即可——这个形态必须在文档里写死，避免后期误判。
+**当前未接入**：外部 AI 模型、邮件服务、对象存储。前端构建产物不含任何密钥。
 
 ## 2. 鉴权模型
 
 | 角色 | 凭据 | 权限 |
-|---|---|---|
-| 组织者 | `owner_token`（32 位随机，存 localStorage） | 该活动全部读写 |
-| 参与者 | `task_token`（绑定单个 task） | 只能读写自己那个 task 的提交 |
-| 访客 | 无 | 只能读 `/demo` |
+| --- | --- | --- |
+| 总负责人 | 登录会话；活动内 `owner_user_id` | 该活动全部读写、验收/退回 |
+| 参与者 | 登录会话；姓名匹配 `task.assignee_names` | 只读写自己的分工与材料 |
+| 访客 | 无 | 只能打开 `/share` 只读快照 |
 
-全部走 `SECURITY DEFINER` RPC，RLS 默认拒绝。前端不直连表——否则 token 一旦泄露就是全表越权。
-
-**token 生成**：`encode(gen_random_bytes(24), 'base64url')`，服务端生成，前端只存不猜。
-
-**泄露处理**：`issue_task_token` 重新签发时旧值置空，旧链接立即失效。
+- 登录：`login(name, studentId)` → `{ token, user }`；token 为 32 字节随机值，服务端存 `app_session`，有效期 30 天。
+- 前端 token 存 `sessionStorage`（每个标签页独立），刷新保持、新开标签页重新登录；退出时调用 `logout`。
+- 后端每个 RPC 通过 `p_session` 重新取用户；失效返回 401 `unauthorized`，前端清会话回登录页。
+- 旧 `owner_token` / `task_token` 仅用于历史活动与历史链接；新流程不签发提交链接。
+- 权限判定顺序：活动有 `owner_user_id` 时只认账号；没有时才回退本机 `owner_token`。
 
 ## 3. 目录结构
 
-```
-src/
-├─ app/            路由与布局
-│  ├─ router.tsx
-│  └─ layout.tsx
-├─ pages/
-│  ├─ Home.tsx          /
-│  ├─ NewActivity.tsx   /new
-│  ├─ Board.tsx         /a/:id
-│  ├─ TaskList.tsx      /a/:id/tasks
-│  ├─ AiConfirm.tsx     /a/:id/ai
-│  ├─ Join.tsx          /t/:token
-│  ├─ Export.tsx        /a/:id/export
-│  ├─ Demo.tsx          /demo
-│  └─ Archive.tsx       /a/:id/archive
-├─ components/
-│  ├─ TaskRow.tsx
-│  ├─ StatusBar.tsx
-│  ├─ ProgressRing.tsx
-│  ├─ SlipBar.tsx
-│  ├─ ArchiveStamp.tsx
-│  └─ ui/           button / chip / input / header
-├─ lib/
-│  ├─ supabase.ts
-│  ├─ rpc.ts        12 个 RPC 的类型化封装
-│  ├─ tokens.ts     localStorage 读写
-│  ├─ ai.ts         Edge Function 调用 + 降级
-│  └─ format.ts     日期、进度、状态色
-├─ hooks/
-│  ├─ useActivity.ts
-│  ├─ useTask.ts
-│  └─ useSubmit.ts
-└─ styles/
-   └─ tokens.css    由 04 文档的 11 层 token 生成
-
-supabase/
-├─ migrations/
-│  └─ 001_init.sql
-├─ functions/
-│  ├─ ai-split/index.ts
-│  └─ ai-nudge/index.ts
-└─ seed.sql
-
-docs/
-├─ 01-参赛方案.md
-├─ 02-需求文档-PRD-v1.0.md
-├─ 03-开发文档-TDD-v1.0.md
-├─ 04-UI设计文档.md
-└─ evidence/        每模块完成即归档截图 + Session ID
+```text
+frontend/
+├─ index.html                 单文件构建产物（后端托管）
+├─ app/index.html             开发入口
+├─ scripts/package.mjs        构建后复制为 frontend/index.html
+└─ src/
+   ├─ app/router.tsx          11 条路由
+   ├─ app/layout.tsx          登录门禁；/share 公开
+   ├─ pages/
+   │  ├─ Login.tsx            姓名 + 学号
+   │  ├─ Home.tsx             我的活动 / 我的分工 / 消息
+   │  ├─ NewActivity.tsx      建活动
+   │  ├─ JoinActivity.tsx     通过分享码加入（历史能力）
+   │  ├─ ActivityDetail.tsx   活动详情 + 验收面板
+   │  ├─ EditActivity.tsx     修改活动/部门/分工
+   │  ├─ AiConfirm.tsx        活动分工确认（手工，不调模型）
+   │  ├─ Join.tsx             参与者提交（/task/:id；兼容 /t/:token）
+   │  ├─ SharedActivity.tsx   公开只读链接
+   │  └─ Archive.tsx          已结束活动
+   ├─ components/             ProgressRing / ActivityView / TaskReviewSheet
+   ├─ hooks/                  useAuth / useDataSource
+   ├─ lib/                    dataTypes dataSource localDataSource
+   │                          supabaseDataSource session format newDraft share clipboard
+   └─ styles/                 design.css / globals.css
+backend/
+├─ server.mjs                 RPC、静态页、附件、登录、消息
+├─ migrations/001_init.sql
+├─ migrations/002_app_backend.sql
+├─ migrations/003_owner_messages.sql
+├─ migrations/004_auth.sql
+└─ data/                     db.json / uploads / allowed-users
 ```
 
-## 4. 核心 DDL
+## 4. 数据模型
 
-```sql
-create extension if not exists pgcrypto;
-
-create table activity (
-  id uuid primary key default gen_random_uuid(),
-  title text not null,
-  kind text not null check (kind in ('gala','contest','recruit','lecture','practice')),
-  starts_at timestamptz,
-  ends_at timestamptz,
-  owner_token text not null unique,
-  status text not null default 'active' check (status in ('active','archived')),
-  archived_at timestamptz,
-  created_at timestamptz default now()
-);
-
-create table department (
-  id uuid primary key default gen_random_uuid(),
-  activity_id uuid not null references activity(id) on delete cascade,
-  name text not null,
-  sort int default 0
-);
-
-create table task (
-  id uuid primary key default gen_random_uuid(),
-  activity_id uuid not null references activity(id) on delete cascade,
-  department_id uuid references department(id) on delete set null,
-  seq int not null,
-  title text not null,
-  assignee_name text,
-  assignee_contact text,
-  due_at timestamptz,
-  status text not null default 'open'
-    check (status in ('open','submitted','done','cancelled')),
-  task_token text unique,
-  nudge_count int not null default 0,
-  created_at timestamptz default now()
-);
-create index on task (activity_id, department_id, seq);
-create unique index on task (activity_id, seq);
-
-create table task_field (
-  id uuid primary key default gen_random_uuid(),
-  task_id uuid not null references task(id) on delete cascade,
-  label text not null,
-  type text not null check (type in ('text','longtext','file','link')),
-  required boolean not null default true,
-  active boolean not null default true,
-  sort int default 0
-);
-
-create table task_submission (
-  id uuid primary key default gen_random_uuid(),
-  task_id uuid not null references task(id) on delete cascade,
-  field_id uuid not null references task_field(id) on delete cascade,
-  value_text text,
-  file_url text,
-  status text not null default 'submitted'
-    check (status in ('draft','submitted','approved','rejected')),
-  submitted_at timestamptz default now(),
-  unique (task_id, field_id)
-);
-
-create table activity_template (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  kind text not null,
-  payload jsonb not null,
-  created_at timestamptz default now()
-);
-
-create table activity_event (
-  id bigserial primary key,
-  activity_id uuid references activity(id) on delete cascade,
-  actor text,
-  action text not null,
-  payload jsonb,
-  created_at timestamptz default now()
-);
-
-create table ai_invocation (
-  id bigserial primary key,
-  activity_id uuid references activity(id) on delete set null,
-  prompt text,
-  raw_response text,
-  ok boolean,
-  latency_ms int,
-  created_at timestamptz default now()
-);
-```
-
-**RLS**：所有表 `enable row level security`，且不建任何 permissive policy。访问只经 RPC，RPC 内部自行校验 token。
-
-## 5. RPC 清单（12 个）
-
-| RPC | 入参 | 出参 | 鉴权 |
-|---|---|---|---|
-| `create_activity` | title, kind, dates | activity + owner_token | 公开 |
-| `get_activity` | activity_id, owner_token | activity + departments + tasks + 进度 | owner |
-| `list_departments` | activity_id, owner_token | dept[] | owner |
-| `upsert_task` | task 字段 | task | owner |
-| `delete_task` | task_id | ok | owner |
-| `issue_task_token` | task_id | token | owner |
-| `get_task_by_token` | task_token | task + fields + 已有提交 | token |
-| `submit_field` | task_token, field_id, value | submission | token |
-| `save_draft` | task_token, field_id, value | ok | token |
-| `nudge_list` | activity_id | 按人聚合的待交清单 | owner |
-| `export_rows` | activity_id | 矩阵行 | owner |
-| `clone_activity` | activity_id | 新 activity_id | owner |
-
-### 5.1 进度计算的 SQL 口径
-
-```sql
--- 任务完成判定：所有 active 字段都已 approved
-create or replace function task_progress(p_task uuid)
-returns table (done int, total int) language sql stable as $$
-  select
-    count(distinct s.field_id) filter (where s.status = 'approved')::int,
-    count(f.id)::int
-  from task_field f
-  left join task_submission s
-    on s.field_id = f.id and s.task_id = f.task_id
-  where f.task_id = p_task and f.active
-$$;
-```
-
-看板一次聚合，避免 N+1：
-
-```sql
-create or replace function get_activity(p_id uuid, p_owner text)
-returns jsonb language plpgsql security definer as $$
-declare result jsonb;
-begin
-  if not exists (select 1 from activity a
-                 where a.id = p_id and a.owner_token = p_owner) then
-    raise exception 'forbidden';
-  end if;
-
-  select jsonb_build_object(
-    'activity', to_jsonb(a),
-    'departments', (
-      select jsonb_agg(to_jsonb(d) order by d.sort) from department d
-      where d.activity_id = p_id
-    ),
-    'tasks', (
-      select jsonb_agg(jsonb_build_object(
-        'id', t.id, 'seq', t.seq, 'title', t.title, 'status', t.status,
-        'assignee_name', t.assignee_name, 'due_at', t.due_at,
-        'department_id', t.department_id,
-        'done', coalesce(p.done,0), 'total', coalesce(p.total,0)
-      ) order by t.seq)
-      from task t
-      left join lateral task_progress(t.id) p on true
-      where t.activity_id = p_id and t.status <> 'cancelled'
-    )
-  ) into result
-  from activity a where a.id = p_id;
-
-  return result;
-end $$;
-```
-
-## 6. Edge Function
-
-### 6.1 `ai-split`
-
-| 项 | 规格 |
-|---|---|
-| 入 | `{ kind, scale, days, departments[], note }` |
-| 出 | `{ ok:true, tasks[] }` 或 `{ ok:false, reason }` |
-| 校验 | zod 严格模式，多余字段丢弃，缺字段整条丢弃 |
-| 超时 | 8s，服务端 AbortController |
-| Key | 仅存 Edge Function 环境变量，**绝不上前端** |
-
-Prompt 骨架：
-```
-你是校园活动筹备顾问。给定活动信息，拆出 8-12 个可交付任务。
-要求：每个任务属于一个部门；标题是动词开头的具体动作（如「联系场地管理科」）；
-每个任务给 1-3 个提交项，类型限定 text/longtext/file/link。
-只输出 JSON，不要解释。
-```
-
-### 6.2 `ai-nudge`
-
-- 入：activity_id + 待交清单（服务端查，不信任前端）
-- 出：按人聚合的中文文本，形如
-  `@张三 你的『场地申请』还没交，链接：https://...`
-- 失败则用本地模板拼接，功能不失效
-
-## 7. 部署形态
+### 4.1 本地 Node（`db.json`）
 
 ```
-[浏览器] --HTTPS--> [静态托管: React SPA]
-     └----HTTPS----> [Supabase: Postgres / Storage / Edge Function]
+activities(id, title, kind, startsAt, endsAt, note, ownerToken, ownerUserId, status, archivedAt, createdAt)
+departments(id, activityId, name, sort, headcount)
+tasks(id, activityId, departmentId, seq, title, assigneeName, assigneeNames[],
+      assigneeContact, dueAt, status, taskToken, nudgeCount, reviewNote, reviewedAt)
+fields(id, taskId, label, type, required, active, sort)
+submissions(id, taskId, fieldId, valueText, fileUrl, status, submittedAt)
+attachments(id, taskId, name, mime, size, path, uploadedAt, uploaderUserId)
+appUsers(id, name, studentId, createdAt)
+sessions(token, userId, createdAt, expiresAt)
+messages(id, userId, activityId, taskId, type, title, body, createdAt, readAt)
 ```
 
-纯静态 + 外部 BaaS。部署平台只托管 HTML/JS/CSS，不需要 Node 进程。
+### 4.2 Supabase（按顺序执行）
 
-### 7.1 上线检查单（逐条打勾）
+| 迁移 | 内容 |
+| --- | --- |
+| `001_init.sql` | 8 张基础表、索引、RLS、基础 RPC |
+| `002_app_backend.sql` | 活动备注/部门人数/多人负责人/验收字段；`task_attachment`；应用层 RPC |
+| `003_owner_messages.sql` | 按 `owner_token` 聚合待验收消息 |
+| `004_auth.sql` | `app_user` / `app_session` / `app_message`、`owner_user_id`；登录、我的分工、按人消息、验收/退回 |
 
-1. 构建产物 `dist/` 无 `sourcemap`
-2. 环境变量注入（`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`）
-3. **站点可见性手动切公开**——历年最常见的致命失误，否则只有自己可见
-4. 手机 4G 实测打开 `/demo`，冷启动 <3s
-5. 微信内打开测试分享卡片标题与缩略图
-6. `/t/:token` 在微信内可正常提交（文件上传权限）
-7. `robots.txt` 不屏蔽分享抓取
+要点：
 
-## 8. 种子数据规格
+- 所有表开启 RLS，不建 permissive policy；访问只经 `SECURITY DEFINER` RPC。
+- `app_user` 是唯一登录名单；学号唯一。
+- `app_message.type` 限定 `upload` / `rejected` / `accepted`。
+- 004 的 `login` 返回 `student_id_not_found` / `name_mismatch`，便于定位。
 
-1 个活动「文学院 2026 迎新晚会」/ 5 部门（策划、宣传、外联、后勤、节目）/ 12 任务 / 6 条已提交 / 3 项未认领 / 2 项逾期。
+## 5. RPC 协议
 
-目的是让 `/demo` 首屏同时呈现三种状态：已完成、没人接、逾期。缺任何一种，演示就少一个说服点。
+本地后端与 Supabase 使用同一路径：`POST /rest/v1/rpc/<函数名>`，JSON body 使用 `p_` 前缀参数。
 
-## 9. 错误处理约定
+### 5.1 登录与我的
 
-| 场景 | 前端表现 |
-|---|---|
-| RPC 返回 `forbidden` | 清 token，跳首页并提示「链接已失效」 |
-| 网络超时 | 保留表单内容，显示「网络不稳，稍后重试」+ 重试按钮 |
-| 文件 >10MB | 提交前拦截，提示具体大小 |
-| zod 校验失败 | 字段级红字，不弹全局 toast |
-| AI 超时 | 降级到模板，不显示技术错误文案 |
+| RPC | 入参 | 说明 |
+| --- | --- | --- |
+| `login` | `p_name`, `p_student_id` | 返回 `{ token, user }` |
+| `me` | `p_session` | 返回当前用户 |
+| `logout` | `p_session` | 删除会话 |
+| `list_my_activities` | `p_session` | 我创建或参与的活动 |
+| `list_my_tasks` | `p_session` | 姓名匹配到我的分工 |
+| `get_my_task` | `p_session`, `p_task` | 我的分工详情 + 材料 |
+| `submit_my_field` | `p_session`, `p_task`, `p_field`, `p_value_text`, `p_file_url` | 文本提交 |
+| `add_my_attachment` | `p_session`, `p_task`, `p_name`, `p_mime`, `p_size`, `p_data_url` | 上传材料 |
+| `remove_my_attachment` | `p_session`, `p_task`, `p_attachment` | 删除自己的材料 |
+| `list_messages` | `p_session` | 我的消息 |
+| `mark_messages_read` | `p_session` | 全部标已读 |
 
-## 10. 附录 A · 建表顺序与注意事项
+### 5.2 总负责人
 
-1. `pgcrypto` 扩展必须先建
-2. 表创建顺序：activity → department → task → task_field → task_submission → 其余
-3. `task` 的 `(activity_id, seq)` 唯一索引用于流水号 `#A-01`，插入时 `seq = max(seq)+1`
-4. 全部表建完后统一 `enable row level security`
-5. 不要给 `anon` 角色任何直接表权限
+| RPC | 入参 | 说明 |
+| --- | --- | --- |
+| `create_activity_as_user` | `p_session`, `p_title`, `p_kind`, `p_starts_at`, `p_ends_at`, `p_note`, `p_departments` | 创建者写入 `owner_user_id` |
+| `get_activity_as_user` | `p_session`, `p_id` | 活动 + 部门 + 分工 + 材料 + 进度 |
+| `update_activity_as_user` | `p_session`, `p_activity`, `p_patch` | 改名/改期/部门增删改 |
+| `delete_activity_as_user` | `p_session`, `p_activity` | 级联删除分工、附件文件、消息 |
+| `upsert_task_as_user` | `p_session`, `p_task` | 新增/修改分工 |
+| `delete_task_as_user` | `p_session`, `p_task` | 删除分工 |
+| `accept_task_as_user` | `p_session`, `p_task` | 验收通过（活动由分工反查） |
+| `reject_task_as_user` | `p_session`, `p_task`, `p_note` | 退回并写原因 |
 
-## 11. 附录 B · 竞品矩阵
+### 5.3 历史接口（保留兼容）
 
-| 产品 | AI 建表 | 追踪谁没交 | 催办 | 任务归属 | 认领率 |
-|---|---|---|---|---|---|
-| 接龙管家 | ✅ | ✅ | ✅ | ❌ | ❌ |
-| 腾讯文档收集表 | ❌ | 部分 | ❌ | ❌ | ❌ |
-| 问卷星 | ❌ | ✅ | 部分 | ❌ | ❌ |
-| Formbricks（开源） | ❌ | 部分 | ❌ | ❌ | ❌ |
-| HeyForm（开源） | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **派活** | ✅ | ✅ | ✅ | ✅ | ✅ |
+`issue_task_token` / `get_task_by_token` / `submit_field` / `add_task_attachment` / `remove_task_attachment` / `list_owner_activities` / `list_owner_messages` 仍可用，但当前 UI 不再签发提交链接。
 
-结论：前三列是红海，第四五列是空位。
+## 6. 文件上传
 
-## 12. 附录 C · 环境变量
+- 前端把文件读成 dataURL，限制单文件 1.5MB、每条分工 3 个，超限在提交前提示。
+- 请求体上限 8MB；后端按 MIME/扩展名白名单落盘，文件名使用随机 UUID。
+- 文件存 `backend/data/uploads/`，通过 `/uploads/<file>` 访问；删除分工或活动时同步删除文件。
+- Supabase 版本使用 `task_attachment` 表；当前未配置对象存储，建议仅在本地 Node 版本演示附件。
+
+## 7. 消息与状态
+
+| 动作 | 数据变化 | 消息 |
+| --- | --- | --- |
+| 参与者上传 | `task.status: open → submitted`；清空 `reviewNote` | 给总负责人写 `upload`（同任务未读只保留一条） |
+| 总负责人退回 | `task.status → open`；写 `reviewNote` / `reviewedAt` | 给每位负责人写 `rejected`，正文为原因 |
+| 总负责人验收 | `task.status → done`；清空 `reviewNote` | 给每位负责人写 `accepted` |
+| 参与者重传 | 清空 `reviewNote` | 更新/新增负责人 `upload` 提醒 |
+
+## 8. 部署形态
+
+### 8.1 本机 / 同一 Wi-Fi（当前唯一可验证形态）
 
 ```
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
-# 以下仅 Edge Function 环境
-AI_API_KEY=
-AI_BASE_URL=
+浏览器 --HTTP--> Node :8787
+                  ├─ /             frontend/index.html
+                  ├─ /uploads/*   附件
+                  ├─ /health      健康检查
+                  └─ /rest/v1/rpc/*  RPC
 ```
 
-## 13. 附录 D · 分阶段验收
+- 一体化运行：`node paihuo-standalone.mjs`，前端 HTML、后端 RPC 与默认名单都在一个文件内；首次运行生成 `paihuo-data/`，之后以该目录中的数据为准。
+- 监听 `0.0.0.0:8787`；手机同一 Wi-Fi 访问电脑局域网 IP。
+- 当前网络为运营商 CGNAT（WAN `10.24.30.12`），外网直连、Cloudflare、Tailscale、Supabase 均不可用；不要承诺跨 Wi-Fi。
+- 已删除 `port-forward.mjs`（UPnP 在本网络无效）。
 
-| 阶段 | 验收命令 / 动作 | 通过标准 |
-|---|---|---|
-| 数据库 | `supabase db reset` | 无报错，8 表齐全 |
-| 种子 | 打开 `/demo` | 12 任务、6 已提交、3 未认领、2 逾期 |
-| 鉴权 | 用错 token 调 `get_activity` | 返回 forbidden |
-| 参与者 | 打开 `/t/:token` | 免登录可见表单，可提交 |
-| AI | 断开网络调 `ai-split` | 8s 内降级，界面提示用模板 |
-| 部署 | 手机 4G 打开线上链接 | 首屏 <3s，`/demo` 可交互 |
+### 8.2 Docker
+
+```bash
+docker build -t paihuo .
+docker run -p 8080:8080 -v paihuo-data:/data paihuo
+```
+
+`DATA_DIR=/data`；名单放 `/data/allowed-users/名单.csv`。
+
+### 8.3 纯静态
+
+`frontend/index.html` 可直接打开，但此时是 localStorage 本地演示模式，没有后端名单与会话校验。
+
+## 9. 环境变量
+
+| 变量 | 作用 |
+| --- | --- |
+| `PORT` | 后端端口，默认 8787 |
+| `DATA_DIR` | 数据目录，默认 `backend/data` |
+| `USERS_DIR` | 名单目录，默认 `<DATA_DIR>/allowed-users` |
+| `USERS_FILE` | 单文件名单回退路径（可选） |
+| `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | 启用 Supabase 数据源（当前未配置） |
+
+## 10. 错误处理
+
+| 场景 | 错误码 / 表现 |
+| --- | --- |
+| 名单无此学号 | `student_id_not_found` → 「学号不在可使用名单中」 |
+| 姓名不匹配 | `name_mismatch` → 「姓名与学号不匹配」 |
+| 未登录 / 会话过期 | 401 `unauthorized` → 自动回登录页 |
+| 非负责人操作 | `forbidden` |
+| 非本人分工 | `forbidden` / 「这项分工不属于你」 |
+| 文件超限 | 前端拦截；后端 `file_too_large` |
+| 文件类型不支持 | `file_type_not_allowed` |
+| 后端未启动 | 登录页提示连不上后端 |
+
+## 11. 验收清单
+
+1. `frontend` 执行 `npm run typecheck` 无错误。
+2. `npm run build` 生成单文件，后端页面无缓存旧版。
+3. 名单账号能登录；错误姓名/学号有具体提示。
+4. 负责人建活动后，活动出现在自己首页；参与者账号首页出现「我的分工」。
+5. 参与者上传 → 负责人消息角标变化 → 退回 → 参与者看到原因 → 重传 → 验收通过。
+6. 未登录窗口打开 `/share?d=...` 只读，无按钮。
+7. 删除测试活动后，`db.json` 无残留分工/附件/消息，`uploads` 无孤儿文件。
+
+## 12. 已知限制
+
+- 仅同一局域网可跨设备；无公网穿透。
+- 无 AI 生成；`/a/:id/ai` 为手工分工页。
+- 无邮件、导出、催办、模板。
+- 附件全部落本机磁盘，未接对象存储；Docker 需挂载持久卷。
+- 单文件 1.5MB 限制来自 localStorage 演示兼容与请求体控制，不是浏览器上限。

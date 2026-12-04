@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { TaskGroups } from '@/components/ActivityView'
-import type { ActivityKind, TaskWithProgress } from '@/lib/dataTypes'
+import { TaskReviewSheet } from '@/components/TaskReviewSheet'
+import type { ActivityKind } from '@/lib/dataTypes'
+import { copyText } from '@/lib/clipboard'
 import { formatDue } from '@/lib/format'
 import { encodeActivityShare } from '@/lib/share'
-import { readOwnerToken, useAcceptTask, useActivityBundle } from '@/hooks/useDataSource'
+import { readOwnerToken, useActivityBundle } from '@/hooks/useDataSource'
+import { useAuth } from '@/hooks/useAuth'
 
 const KIND_LABELS: Record<ActivityKind, string> = {
   gala: '晚会',
@@ -22,37 +25,26 @@ function BackIcon() {
   )
 }
 
-/** 优先用剪贴板 API，file:// 等场景下退回 execCommand */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // 继续尝试兼容方案
-  }
-  try {
-    const area = document.createElement('textarea')
-    area.value = text
-    area.setAttribute('readonly', '')
-    area.style.position = 'fixed'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(area)
-    return ok
-  } catch {
-    return false
-  }
-}
-
 export default function ActivityDetail() {
   const { id } = useParams<{ id: string }>()
-  const bundleQuery = useActivityBundle(id)
-  const acceptTask = useAcceptTask()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const taskParam = searchParams.get('task')
+  const bundleQuery = useActivityBundle(id, { poll: true })
   const bundle = bundleQuery.data
+  const { user } = useAuth()
   const [toast, setToast] = useState<string | null>(null)
+  const [reviewTaskId, setReviewTaskId] = useState<string | null>(taskParam)
   const toastTimer = useRef<number | null>(null)
+
+  // 从首页消息点进来时直接打开对应分工的审核面板
+  useEffect(() => {
+    if (taskParam !== null) setReviewTaskId(taskParam)
+  }, [taskParam])
+
+  function closeReview(): void {
+    setReviewTaskId(null)
+    if (taskParam !== null) setSearchParams({}, { replace: true })
+  }
 
   function showToast(text: string): void {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
@@ -64,7 +56,9 @@ export default function ActivityDetail() {
   const isOwner = Boolean(
     bundle &&
       bundle.activity.imported !== true &&
-      readOwnerToken(bundle.activity.id) === bundle.activity.ownerToken,
+      (bundle.activity.ownerUserId != null
+        ? user !== null && bundle.activity.ownerUserId === user.id
+        : readOwnerToken(bundle.activity.id) === bundle.activity.ownerToken),
   )
   const ended = Boolean(
     bundle &&
@@ -72,15 +66,8 @@ export default function ActivityDetail() {
         (bundle.activity.endsAt !== null && new Date(bundle.activity.endsAt).getTime() <= Date.now())),
   )
   const canAccept = isOwner && !ended
-
-  async function handleAccept(task: TaskWithProgress): Promise<void> {
-    if (!bundle) return
-    try {
-      await acceptTask.mutateAsync({ taskId: task.id, activityId: bundle.activity.id })
-    } catch {
-      showToast('数据异常，请稍后重试')
-    }
-  }
+  const reviewTask =
+    bundle && reviewTaskId ? (bundle.tasks.find((task) => task.id === reviewTaskId) ?? null) : null
 
   async function handleShare(): Promise<void> {
     if (!bundle) return
@@ -127,6 +114,12 @@ export default function ActivityDetail() {
                   <span className="info-label">活动类型</span>
                   <span className="info-value">{KIND_LABELS[bundle.activity.kind]}</span>
                 </div>
+                {bundle.activity.ownerName ? (
+                  <div className="info-row">
+                    <span className="info-label">总负责人</span>
+                    <span className="info-value">{bundle.activity.ownerName}</span>
+                  </div>
+                ) : null}
                 <div className="info-row">
                   <span className="info-label">开始时间</span>
                   <span className="info-value tabular">{formatDue(bundle.activity.startsAt)}</span>
@@ -166,8 +159,7 @@ export default function ActivityDetail() {
                 ) : (
                   <TaskGroups
                     bundle={bundle}
-                    onAccept={canAccept ? (task) => void handleAccept(task) : undefined}
-                    acceptingId={acceptTask.isPending ? (acceptTask.variables?.taskId ?? null) : null}
+                    onOpenTask={isOwner ? (task) => setReviewTaskId(task.id) : undefined}
                   />
                 )}
               </section>
@@ -176,7 +168,7 @@ export default function ActivityDetail() {
         </div>
       </div>
 
-      {bundle && isOwner ? (
+      {bundle ? (
         <footer className="action-bar">
           <div className="action-inner">
             <button
@@ -184,10 +176,20 @@ export default function ActivityDetail() {
               className="btn btn-primary od-fill"
               onClick={() => void handleShare()}
             >
-              {toast === '复制成功' ? '已复制' : '复制链接'}
+              {toast === '复制成功' ? '已复制' : '复制活动链接'}
             </button>
           </div>
         </footer>
+      ) : null}
+
+      {bundle && reviewTask ? (
+        <TaskReviewSheet
+          task={reviewTask}
+          activityId={bundle.activity.id}
+          canReview={canAccept}
+          onClose={closeReview}
+          onToast={showToast}
+        />
       ) : null}
 
       {toast ? (

@@ -6,6 +6,7 @@ import {
   useDeleteTask,
   useUpsertTask,
 } from '@/hooks/useDataSource'
+import { useAuth } from '@/hooks/useAuth'
 import type { Department, TaskWithProgress } from '@/lib/dataTypes'
 
 function BackIcon() {
@@ -70,6 +71,7 @@ export default function AiConfirm() {
   const bundleQuery = useActivityBundle(id)
   const upsertTask = useUpsertTask()
   const deleteTask = useDeleteTask()
+  const { user } = useAuth()
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [rows, setRows] = useState<DraftRow[]>([])
@@ -84,7 +86,10 @@ export default function AiConfirm() {
   const bundle = bundleQuery.data
   // 只有本机创建者（总负责人）可以修改分工
   const isOwner = Boolean(
-    bundle && readOwnerToken(bundle.activity.id) === bundle.activity.ownerToken,
+    bundle &&
+      (bundle.activity.ownerUserId != null
+        ? user !== null && bundle.activity.ownerUserId === user.id
+        : readOwnerToken(bundle.activity.id) === bundle.activity.ownerToken),
   )
   const selectedDepartment = bundle
     ? bundle.departments.find((department) => department.id === selectedId) ?? null

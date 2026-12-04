@@ -10,10 +10,6 @@ import { remainingDays } from '@/lib/format'
 
 type RowTone = 'late' | 'soon' | 'done' | 'neutral'
 
-function taskNumber(seq: number): string {
-  return `#A-${String(seq).padStart(2, '0')}`
-}
-
 function rowTone(task: TaskWithProgress): RowTone {
   if (isTaskComplete(task)) return 'done'
   if (task.status === 'cancelled') return 'neutral'
@@ -25,36 +21,43 @@ function rowTone(task: TaskWithProgress): RowTone {
 
 function TaskRow({
   task,
-  onAccept,
-  accepting,
+  onOpenTask,
 }: {
   task: TaskWithProgress
-  onAccept?: (task: TaskWithProgress) => void
-  accepting?: boolean
+  onOpenTask?: (task: TaskWithProgress) => void
 }) {
   const tone = rowTone(task)
   const unassigned = isTaskUnassigned(task)
+  const attachmentCount = task.attachments?.length ?? 0
+  const rejected = task.status !== 'done' && Boolean(task.reviewNote)
+
+  const main = (
+    <>
+      <span className="task-title">{task.title}</span>
+      {rejected ? <span className="flag flag-late">已退回</span> : null}
+      {task.status === 'submitted' ? <span className="flag flag-soon">待验收</span> : null}
+      {tone === 'late' ? <span className="flag flag-late">逾期</span> : null}
+      {tone === 'soon' ? <span className="flag flag-soon">临期</span> : null}
+      {attachmentCount > 0 ? <span className="task-material">材料 {attachmentCount}</span> : null}
+    </>
+  )
 
   return (
-    <li className={`task-row${onAccept ? ' has-accept' : ''}`} data-status={tone}>
-      <span className="num">{taskNumber(task.seq)}</span>
-      <div className="task-main">
-        <span className="task-title">{task.title}</span>
-        {tone === 'late' ? <span className="flag flag-late">逾期</span> : null}
-        {tone === 'soon' ? <span className="flag flag-soon">临期</span> : null}
-      </div>
+    <li className={`task-row${onOpenTask ? ' has-accept' : ''}`} data-status={tone}>
+      {onOpenTask ? (
+        <button type="button" className="task-main task-open" onClick={() => onOpenTask(task)}>
+          {main}
+        </button>
+      ) : (
+        <div className="task-main">{main}</div>
+      )}
       <span className={`assignee${unassigned ? ' is-empty' : ''}`}>{unassigned ? '' : task.assigneeName}</span>
-      {onAccept ? (
+      {onOpenTask ? (
         task.status === 'done' ? (
           <span className="task-accepted">已验收</span>
         ) : (
-          <button
-            type="button"
-            className="task-accept"
-            disabled={accepting}
-            onClick={() => onAccept(task)}
-          >
-            {accepting ? '验收中' : '验收'}
+          <button type="button" className="task-accept" onClick={() => onOpenTask(task)}>
+            审核
           </button>
         )
       ) : null}
@@ -70,12 +73,10 @@ interface TaskGroup {
 
 export function TaskGroups({
   bundle,
-  onAccept,
-  acceptingId,
+  onOpenTask,
 }: {
   bundle: ActivityBundle
-  onAccept?: (task: TaskWithProgress) => void
-  acceptingId?: string | null
+  onOpenTask?: (task: TaskWithProgress) => void
 }) {
   const groups: TaskGroup[] = bundle.departments.map((department) => ({
     key: department.id,
@@ -109,8 +110,7 @@ export function TaskGroups({
                 <TaskRow
                   key={task.id}
                   task={task}
-                  onAccept={onAccept}
-                  accepting={acceptingId === task.id}
+                  onOpenTask={onOpenTask}
                 />
               ))}
             </ul>

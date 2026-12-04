@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { readOwnerToken, useActivities, useImportActivity } from '@/hooks/useDataSource'
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { formatDue } from '@/lib/format'
 import { decodeActivityShare } from '@/lib/share'
 import type { ActivityKind } from '@/lib/dataTypes'
@@ -13,47 +12,10 @@ const KIND_LABELS: Record<ActivityKind, string> = {
   practice: '团建',
 }
 
-/** 参与者打开的活动链接：只读查看，也可添加到自己的活动列表 */
+/** 活动链接：未参与的人也能只读查看，但不能进行任何操作 */
 export default function SharedActivity() {
   const [params] = useSearchParams()
   const shared = useMemo(() => decodeActivityShare(params.get('d') ?? ''), [params])
-  const navigate = useNavigate()
-  const importActivity = useImportActivity()
-  const activitiesQuery = useActivities()
-  const [importError, setImportError] = useState<string | null>(null)
-
-  // 自己创建的活动不能再次加入
-  const ownActivity = shared
-    ? (activitiesQuery.data ?? []).find(
-        (activity) =>
-          readOwnerToken(activity.id) !== '' &&
-          (shared.activityId !== undefined
-            ? activity.id === shared.activityId
-            : activity.title === shared.title &&
-              activity.startsAt === shared.startsAt &&
-              activity.endsAt === shared.endsAt),
-      )
-    : undefined
-
-  async function handleAdd(): Promise<void> {
-    if (!shared || ownActivity) return
-    setImportError(null)
-    try {
-      const result = await importActivity.mutateAsync({
-        sourceActivityId: shared.activityId,
-        title: shared.title,
-        kind: shared.kind,
-        startsAt: shared.startsAt,
-        endsAt: shared.endsAt,
-        note: shared.note,
-        departments: shared.departments,
-        tasks: shared.tasks,
-      })
-      navigate(`/a/${result.activityId}/info`)
-    } catch (error) {
-      setImportError('数据异常，请稍后重试')
-    }
-  }
 
   return (
     <section className="screen" id="screen-shared" aria-label="活动详情">
@@ -140,27 +102,7 @@ export default function SharedActivity() {
         </div>
       </div>
 
-      {shared ? (
-        <footer className="action-bar">
-          <div className="action-inner">
-            {importError ? <p className="form-error">{importError}</p> : null}
-            {ownActivity ? (
-              <Link to={`/a/${ownActivity.id}/info`} className="btn btn-primary od-fill">
-                查看活动
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary od-fill"
-                disabled={importActivity.isPending}
-                onClick={() => void handleAdd()}
-              >
-                {importActivity.isPending ? '添加中…' : '添加到我的活动'}
-              </button>
-            )}
-          </div>
-        </footer>
-      ) : null}
+
     </section>
   )
 }
