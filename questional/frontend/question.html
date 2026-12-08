@@ -30,11 +30,11 @@
 
     <main>
 
-        <section class="screen quiz" id="screen-quiz" hidden>
+        <section class="screen quiz" id="screen-quiz">
             <h1 class="sr-only">生活常识答题</h1>
             <div class="progress">
                 <div class="progress__meta">
-                    <span class="progress__label" id="progressLabel">第 1 / 5 题</span>
+                    <span class="progress__label" id="progressLabel">第 <span id="currentQuestion">1</span> / 5 题</span>
                     <span class="progress__percent" id="progressPercent">20%</span>
                 </div>
                 <div class="progress__track" id="progressBar" role="progressbar" aria-label="答题进度" aria-valuemin="1"
@@ -60,6 +60,7 @@
                     </div>
                 </div>
                 <div class="qcard__actions">
+                    <p class="qcard__hint" id="answerHint">请选择一个答案后继续</p>
                     <button class="btn btn--primary" id="nextBtn" type="button" disabled>
                         <span id="nextLabel">下一题</span>
                         <span class="btn__spinner" aria-hidden="true"></span>
@@ -76,5 +77,6 @@
 
     <p class="sr-only" id="srLive" aria-live="polite"></p>
 </body>
+<script src="./question.js"></script>
 
 </html>

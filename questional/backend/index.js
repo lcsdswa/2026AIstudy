@@ -5,10 +5,12 @@ const app = new Koa();
 import cors from '@koa/cors';
 
 import homeRouter from './routes/home.js';
+import questionRouter from './routes/question.js';
 
 app.use(cors());// 开启CORS
 
 app.use(homeRouter.routes());
+app.use(questionRouter.routes());
 
 
 // app.use((ctx) => {

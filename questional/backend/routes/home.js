@@ -4,7 +4,7 @@ import db from '../config/db.js';
 
 
 
-router.get('/text', async (ctx) => {
+router.get('/text', async (ctx) => {//定义首页接口
     //从questions表中找到第一条数据
     const [rows] = await db.query('SELECT * FROM questions LIMIT 1');
     // console.log(rows);

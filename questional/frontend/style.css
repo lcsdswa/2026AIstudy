@@ -918,12 +918,24 @@ main {
 
 .qcard__actions {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 16px;
     margin-top: 32px;
 }
 
 .qcard__actions .btn {
     min-width: 168px;
+}
+
+.qcard__hint {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.qcard__hint[hidden] {
+    display: none;
 }
 
 /* ---------- Notice ---------- */
@@ -1204,6 +1216,9 @@ main {
     }
 
     .qcard__actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
         margin-top: 28px;
     }
 
