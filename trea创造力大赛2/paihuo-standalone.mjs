@@ -5,7 +5,7 @@
  * 然后打开 http://localhost:8787 （手机用同一 Wi-Fi 访问电脑局域网 IP:8787）
  *
  * 首次运行会在本文件旁生成 paihuo-data/：
- *   db.json / uploads/ / allowed-users/名单.csv
+ *   db.json / uploads/ / allowed-users/可登录名单.csv
  *
  * 为了让前端完全复用 Supabase 数据源，这里实现了同一套 RPC 协议：
  * POST /rest/v1/rpc/<函数名>
@@ -210,7 +210,7 @@ const DEFAULT_ACCOUNTS = [["演示参与者","1002"],["小明","1006"],["小红"
 if (!existsSync(USERS_DIR)) {
   mkdirSync(USERS_DIR, { recursive: true })
   writeFileSync(
-    path.join(USERS_DIR, '名单.csv'),
+    path.join(USERS_DIR, '可登录名单.csv'),
     '\uFEFF姓名,学号\n' +
       DEFAULT_ACCOUNTS.map(([name, studentId]) => name + ',' + studentId).join('\n') +
       '\n',

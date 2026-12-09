@@ -2,7 +2,7 @@
 
 本文件是 AI 编码代理进入本仓库时的统一约定。**先读本文件，再改代码**。实现与本文冲突时，以本文和当前代码为准，并同步回改 4 份规格文档。
 
-最后核对：2026-12-04 · 对应当前可运行版本（登录名单 + 本地 Node 后端 + 只读活动链接）。
+最后核对：2026-12-09 · 对应当前可运行版本（根目录名单 + 本地 Node 后端 + TRAE 公网部署 + 只读活动链接）。
 
 ## 一、项目概览
 
@@ -50,17 +50,17 @@ cd frontend
 - 前端在任意 http(s) 页面（除 5173/4173 开发端口）自动走同源后端；否则退回浏览器本地演示模式。
 - 开发：`npm run dev`，访问 `http://localhost:5173/`，会跳到 `frontend/app/index.html`。
 
-**网络限制（已确认）**：当前路由器 WAN 是 `10.24.30.12`（运营商 CGNAT），外网无法直连；Cloudflare / Tailscale / Supabase 在该网络被阻断。**不要承诺跨 Wi-Fi 或公网演示**，也不要再尝试 UPnP 端口映射。
+**网络说明**：本机路由器 WAN 是 `10.24.30.12`（运营商 CGNAT），外网无法直连本机；Cloudflare / Tailscale / Supabase 在该网络被阻断，不要再尝试 UPnP 端口映射。需要跨网访问时，使用 TRAE 部署（FunctionWeb），但运行时数据在实例临时目录，重启或重新部署会重置。
 
-零依赖单文件版：`node paihuo-standalone.mjs`。前端、后端、默认名单全部在一个文件里；首次运行在文件旁生成 `paihuo-data/`（`db.json`、`uploads/`、`allowed-users/名单.csv`）。它是当前构建的快照，源码改动后需要重新生成。
+零依赖单文件版：`node paihuo-standalone.mjs`。前端、后端、默认名单全部在一个文件里；首次运行在文件旁生成 `paihuo-data/`（`db.json`、`uploads/`、`allowed-users/可登录名单.csv`）。它是当前构建的快照，源码改动后需要重新生成。
 
-Docker：`Dockerfile` 监听 8080，`DATA_DIR=/data`，需把 `allowed-users`、`db.json`、`uploads` 放在挂载卷中。
+Docker：`Dockerfile` 监听 8080，`DATA_DIR=/data`，会把根目录的 `可登录名单.csv` 打进镜像；`db.json`、`uploads` 放在挂载卷中。VOLUME 中的名单可用 `USERS_FILE` 覆盖。
 
 ## 四、登录与名单
 
-- 名单目录：`backend/data/allowed-users/`（可用 `USERS_DIR` 覆盖）。
-- 支持 `.csv` / `.txt` / `.json`，可放多个文件；每行 `姓名,学号`。
-- 文件夹优先；只有文件夹不存在时才读 `backend/data/users.json`（该回退文件已删除）。
+- 名单文件：项目根目录 `可登录名单.csv`（可用 `USERS_FILE` 指向别处）。一行一个账号：`姓名,学号`。
+- 也支持 `USERS_DIR` 名单文件夹，放多个 `.csv` / `.txt` / `.json`；仅在根名单文件不存在时才读取。
+- 根名单文件是唯一默认来源；修改后重启后端生效。
 - 登录必须**同一行的姓名与学号完全对应**；姓名会忽略空格和零宽字符，学号会忽略空白。
 - 错误码：`student_id_not_found`（学号不在名单）、`name_mismatch`（姓名对不上）。
 - 登录态存在 **sessionStorage**：当前标签页刷新保持登录；新开标签页、重开浏览器需要重新登录。服务端会话 30 天，仅作校验。
@@ -81,6 +81,7 @@ Docker：`Dockerfile` 监听 8080，`DATA_DIR=/data`，需把 `allowed-users`、
 
 ```text
 agents.md                    本文件
+可登录名单.csv               登录名单（唯一默认来源）
 01-参赛方案.md ... 04-UI设计文档.md   规格文档
 frontend/
 ├─ index.html                构建产物（单文件，后端直接托管）
@@ -101,8 +102,7 @@ backend/
 ├─ migrations/               001_init → 002_app_backend → 003_owner_messages → 004_auth
 └─ data/                     运行时数据（已 gitignore）
    ├─ db.json                活动/分工/账号/会话/消息
-   ├─ uploads/               附件文件
-   └─ allowed-users/         登录名单（唯一名单来源）
+   └─ uploads/               附件文件
 ```
 
 不要新增无关顶层文件；不要删除或移动 4 份规格文档。
@@ -202,7 +202,8 @@ backend/
 
 ## 十二、清理与数据卫生
 
-- `backend/data/` 是运行时数据，**不进仓库**；不要提交 `db.json`、`uploads/`、名单。
+- `backend/data/` 是运行时数据，**不进仓库**；不要提交 `db.json`、`uploads/`。
+- 根目录 `可登录名单.csv` 是配置而不是运行时数据，可以提交；公开仓库里的示例名单需脱敏。
 - 删除活动必须走接口（会级联删分工、提交、附件文件和消息），不要只手删 `db.json` 一行。
 - 测试产生的活动（如标题为 `1`、`测试`）在交付前清理；保留真实演示数据需在文档中注明。
 - 构建产物 `frontend/dist/` 可随时重建；`frontend/index.html` 是后端实际托管的文件。

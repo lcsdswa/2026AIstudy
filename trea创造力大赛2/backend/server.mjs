@@ -34,10 +34,11 @@ const DATA_DIR = process.env.DATA_DIR
   : path.join(__dirname, 'data')
 const DB_FILE = path.join(DATA_DIR, 'db.json')
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads')
+/** 可登录名单：默认读仓库根目录的「可登录名单.csv」，一行一个「姓名,学号」 */
 const USERS_FILE = process.env.USERS_FILE
   ? path.resolve(process.env.USERS_FILE)
-  : path.join(DATA_DIR, 'users.json')
-/** 名单文件夹：里面每个 .csv / .txt / .json 都可以放「姓名,学号」 */
+  : path.join(ROOT, '可登录名单.csv')
+/** 可选名单文件夹：放多个 .csv / .txt / .json；仅在没有 USERS_FILE 时使用 */
 const USERS_DIR = process.env.USERS_DIR
   ? path.resolve(process.env.USERS_DIR)
   : path.join(DATA_DIR, 'allowed-users')
@@ -144,11 +145,16 @@ function parseAllowlistFile(file) {
     .filter((item) => item.name !== '' && item.studentId !== '')
 }
 
-/** 读取名单文件夹（优先）或单个 users.json；found 用于避免名单文件缺失时误删账号 */
+/** 读取「可登录名单.csv」（优先）或名单文件夹；found 用于避免名单缺失时误删账号 */
 function readAllowlistEntries() {
   const entries = []
   let found = false
   try {
+    if (existsSync(USERS_FILE)) {
+      found = true
+      entries.push(...parseAllowlistFile(USERS_FILE))
+      return { entries, found }
+    }
     if (existsSync(USERS_DIR) && statSync(USERS_DIR).isDirectory()) {
       found = true
       for (const file of readdirSync(USERS_DIR)) {
@@ -156,14 +162,9 @@ function readAllowlistEntries() {
         if (!['.json', '.csv', '.txt'].includes(ext)) continue
         entries.push(...parseAllowlistFile(path.join(USERS_DIR, file)))
       }
-      return { entries, found }
-    }
-    if (existsSync(USERS_FILE)) {
-      found = true
-      entries.push(...parseAllowlistFile(USERS_FILE))
     }
   } catch (error) {
-    console.warn(`名单读取失败：${USERS_DIR}`, error)
+    console.warn(`名单读取失败：${USERS_FILE}`, error)
   }
   return { entries, found }
 }

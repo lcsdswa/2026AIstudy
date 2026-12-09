@@ -37,6 +37,7 @@
 ## 3. 目录结构
 
 ```text
+可登录名单.csv               登录名单（根目录，唯一默认来源）
 frontend/
 ├─ index.html                 单文件构建产物（后端托管）
 ├─ app/index.html             开发入口
@@ -66,7 +67,7 @@ backend/
 ├─ migrations/002_app_backend.sql
 ├─ migrations/003_owner_messages.sql
 ├─ migrations/004_auth.sql
-└─ data/                     db.json / uploads / allowed-users
+└─ data/                     db.json / uploads
 ```
 
 ## 4. 数据模型
@@ -179,7 +180,7 @@ docker build -t paihuo .
 docker run -p 8080:8080 -v paihuo-data:/data paihuo
 ```
 
-`DATA_DIR=/data`；名单放 `/data/allowed-users/名单.csv`。
+`DATA_DIR=/data`；镜像会把根目录 `可登录名单.csv` 复制到 `/app/可登录名单.csv`。如需外部维护，用 `-e USERS_FILE=/data/可登录名单.csv` 指向挂载文件。
 
 ### 8.3 纯静态
 
@@ -191,8 +192,8 @@ docker run -p 8080:8080 -v paihuo-data:/data paihuo
 | --- | --- |
 | `PORT` | 后端端口，默认 8787 |
 | `DATA_DIR` | 数据目录，默认 `backend/data` |
-| `USERS_DIR` | 名单目录，默认 `<DATA_DIR>/allowed-users` |
-| `USERS_FILE` | 单文件名单回退路径（可选） |
+| `USERS_FILE` | 名单文件路径，默认 `<仓库根>/可登录名单.csv` |
+| `USERS_DIR` | 可选名单文件夹，默认 `<DATA_DIR>/allowed-users`；仅当 `USERS_FILE` 不存在时读取 |
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | 启用 Supabase 数据源（当前未配置） |
 
 ## 10. 错误处理
