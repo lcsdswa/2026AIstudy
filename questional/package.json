@@ -1,0 +1,16 @@
+{
+  "name": "questional",
+  "version": "1.0.0",
+  "description": "> 完整、可验收的需求规格见 [docs/requirements.md](docs/requirements.md)。\r > OpenDesign 使用的 UI 设计规则见 [docs/ui-design-rules.md](docs/ui-design-rules.md)。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

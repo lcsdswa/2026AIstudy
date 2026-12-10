@@ -1,0 +1,14 @@
+/* 由 04-UI设计文档.md 第 2 层 Colors 原样落地：OKLCH 暖调中性，禁纯白纯黑 */
+:root {
+  --paper: oklch(97.6% 0.008 85);
+  --surface: oklch(99.4% 0.004 85);
+  --quiet: oklch(94.5% 0.01 85);
+  --ink: oklch(22% 0.008 70);
+  --ink-soft: oklch(38% 0.008 70);
+  --muted: oklch(58% 0.01 75);
+  --line: oklch(89% 0.008 80);
+  --accent: oklch(38% 0.075 250);
+  --late: oklch(48% 0.145 30);
+  --soon: oklch(58% 0.115 70);
+  --done: oklch(45% 0.075 150);
+}

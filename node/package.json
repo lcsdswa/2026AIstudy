@@ -1,0 +1,17 @@
+{
+  "name": "node-study",
+  "version": "1.0.0",
+  "description": "Node.js 学习笔记：CommonJS 模块化、命令行参数与进程对象",
+  "main": "basic/module/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "nodejs",
+    "commonjs",
+    "study"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

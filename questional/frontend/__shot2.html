@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>shot2</title>
+<style>html,body{margin:0;padding:0;overflow:hidden}iframe{border:0;display:block;width:1440px;height:900px}</style>
+</head>
+<body>
+<iframe id="f" src="./question.html"></iframe>
+<script>
+const f = document.getElementById('f');
+f.addEventListener('load', () => {
+  setTimeout(() => {
+    const d = f.contentDocument;
+    const w = f.contentWindow;
+    // 选中第 2 个选项
+    const inputs = d.querySelectorAll('.option__input');
+    if (inputs.length > 1) {
+      inputs[1].checked = true;
+      inputs[1].dispatchEvent(new w.Event('change', { bubbles: true }));
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;z-index:9999;font:12px monospace;background:#000;color:#0f0;padding:3px';
+    probe.textContent = 'nextBtn.disabled=' + d.getElementById('nextBtn').disabled +
+      ' | hintHidden=' + d.getElementById('answerHint').hidden +
+      ' | checkedIdx=' + [...inputs].findIndex(i => i.checked) +
+      ' | qcardClass=' + d.getElementById('qcard').className +
+      ' | errors=' + (w.__errs || 0);
+    document.body.appendChild(probe);
+  }, 2200);
+});
+</script>
+</body></html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>flow</title>
+<style>html,body{margin:0;padding:0;overflow:hidden}iframe{border:0;display:block;width:1440px;height:900px}</style>
+</head>
+<body>
+<iframe id="f" src="./question.html"></iframe>
+<script>
+const f = document.getElementById('f');
+const errs = [];
+f.addEventListener('load', () => {
+  const w = f.contentWindow;
+  w.addEventListener('error', e => errs.push('ERR: ' + e.message));
+  const d = f.contentDocument;
+  const log = [];
+  const probe = document.createElement('pre');
+  probe.style.cssText = 'position:fixed;left:0;top:0;z-index:9999;font:13px monospace;background:#000;color:#0f0;padding:6px;margin:0';
+  document.body.appendChild(probe);
+
+  const tick = () => {
+    const q = d.getElementById('questionText').textContent.slice(0, 18);
+    const opts = d.querySelectorAll('.option').length;
+    const label = d.getElementById('nextLabel').textContent;
+    const cur = d.getElementById('currentQuestion').textContent;
+    const pct = d.getElementById('progressPercent').textContent;
+    const tf = d.getElementById('progressFill').style.transform;
+    probe.textContent =
+      `q="${q}" opts=${opts} nextLabel="${label}" cur=${cur} pct=${pct}\n` +
+      `progressFill.transform="${tf}" btnDisabled=${d.getElementById('nextBtn').disabled} ` +
+      `hintHidden=${d.getElementById('answerHint').hidden} errs=${errs.length ? errs.join(';') : 'none'}`;
+  };
+  setInterval(tick, 250);
+
+  setTimeout(() => {
+    // 选第一个选项
+    const inp = d.querySelector('.option input');
+    inp.checked = true;
+    inp.dispatchEvent(new w.Event('change', { bubbles: true }));
+    tick();
+  }, 2500);
+
+  setTimeout(() => {
+    // 点击下一题
+    d.getElementById('nextBtn').click();
+  }, 3500);
+});
+</script>
+</body></html>

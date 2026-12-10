@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>shot</title>
+<style>html,body{margin:0;padding:0;overflow:hidden}iframe{border:0;display:block;width:390px;height:844px}</style>
+</head>
+<body>
+<iframe id="f" src="./question.html"></iframe>
+<script>
+document.getElementById('f').addEventListener('load', () => {
+  const w = document.getElementById('f').contentWindow;
+  const probe = document.createElement('div');
+  probe.id = 'probe';
+  probe.style.cssText = 'position:fixed;left:0;top:0;z-index:9999;font:12px monospace;background:#000;color:#0f0;padding:2px';
+  document.body.appendChild(probe);
+  const tick = () => {
+    probe.textContent = 'iframeInnerWidth=' + w.innerWidth +
+      ' docScrollW=' + w.document.documentElement.scrollWidth +
+      ' docClientW=' + w.document.documentElement.clientWidth;
+  };
+  tick();
+  setInterval(tick, 200);
+});
+</script>
+</body></html>
