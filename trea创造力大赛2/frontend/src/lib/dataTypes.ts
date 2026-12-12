@@ -16,6 +16,20 @@ export interface AppUser {
   studentId: string
 }
 
+/** AI 小助手对话消息 */
+export interface AiChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface AiChatReply {
+  reply: string
+  /** 是否配置了模型 API */
+  configured: boolean
+  /** 模型不可用时是否退回本地任务分析 */
+  fallback?: boolean
+}
+
 export type AppMessageType = 'upload' | 'rejected' | 'accepted'
 
 /** 写入某个账号的数据：负责人收到上传提醒，参与者收到退回/通过通知 */

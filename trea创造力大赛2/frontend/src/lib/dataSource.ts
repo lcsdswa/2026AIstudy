@@ -3,6 +3,8 @@ import type {
   ActivityBundle,
   ActivitySummary,
   AddTaskAttachmentInput,
+  AiChatMessage,
+  AiChatReply,
   AppMessage,
   AppUser,
   CreateActivityInput,
@@ -28,6 +30,8 @@ export interface DataSource {
   logout(token: string): Promise<{ ok: boolean }>
   listMessages(): Promise<AppMessage[]>
   markMessagesRead(messageIds?: string[]): Promise<{ ok: boolean }>
+  /** AI 小助手：后端会附带当前用户的分工与活动上下文 */
+  aiChat(message: string, history: AiChatMessage[]): Promise<AiChatReply>
   listMyTasks(): Promise<MyTask[]>
   getMyTask(taskId: string): Promise<TaskDetail>
   submitMyField(taskId: string, fieldId: string, valueText: string | null, fileUrl: string | null): Promise<Submission>

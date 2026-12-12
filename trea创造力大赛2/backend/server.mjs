@@ -51,6 +51,12 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024
 /** 登录有效期：30 天 */
 const SESSION_DAYS = 30
 
+/** AI 小助手：OpenAI 兼容接口；未配置 Key 时退回本地任务分析 */
+const AI_API_KEY = String(process.env.AI_API_KEY || '').trim()
+const AI_BASE_URL = String(process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '')
+const AI_MODEL = String(process.env.AI_MODEL || 'gpt-4o-mini').trim()
+const AI_TIMEOUT_MS = 30_000
+
 const MIME_BY_EXT = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -1091,10 +1097,223 @@ function removeMyAttachment(args) {
   return removeTaskAttachment({ p_token: task.taskToken, p_attachment: args.p_attachment })
 }
 
+/* ---------------------------------------------------------------- AI 小助手 */
+
+/** 只把当前用户能看到的分工与活动交给模型，避免泄露其他人的数据 */
+function aiContextFor(user) {
+  const assignedTasks = myTasksFor(user)
+    .slice(0, 12)
+    .map((task) => {
+      const fields = db.fields
+        .filter((field) => field.taskId === task.id && field.active)
+        .sort((a, b) => a.sort - b.sort)
+      const submissions = db.submissions.filter((submission) => submission.taskId === task.id)
+      const pendingFields = fields
+        .filter(
+          (field) =>
+            !submissions.some(
+              (submission) =>
+                submission.fieldId === field.id &&
+                (submission.status === 'submitted' || submission.status === 'approved'),
+            ),
+        )
+        .map((field) => field.label)
+
+      return {
+        title: task.title,
+        activity: task.activityTitle,
+        department: task.departmentName,
+        status: task.status,
+        dueAt: task.dueAt,
+        progress: `${task.done}/${task.total}`,
+        reviewNote: task.reviewNote,
+        attachmentCount: task.attachmentCount,
+        requiredFields: fields.map((field) => `${field.label}（${field.type}）`),
+        pendingFields,
+      }
+    })
+
+  const ownedActivities = db.activities
+    .filter((activity) => ownedByUser(activity, user))
+    .slice(0, 8)
+    .map((activity) => ({
+      title: activity.title,
+      status: activity.status,
+      startsAt: activity.startsAt,
+      endsAt: activity.endsAt,
+      stats: stats(activity.id),
+      tasks: db.tasks
+        .filter((task) => task.activityId === activity.id && task.status !== 'cancelled')
+        .slice(0, 20)
+        .map((task) => ({
+          title: task.title,
+          assignee: task.assigneeName,
+          status: task.status,
+          dueAt: task.dueAt,
+          reviewNote: task.reviewNote ?? null,
+        })),
+    }))
+
+  return {
+    user: { name: user.name, studentId: user.studentId },
+    assignedTasks,
+    ownedActivities,
+  }
+}
+
+function aiStatusText(task) {
+  if (task.status === 'done') return '已通过'
+  if (task.reviewNote) return '已退回'
+  if (task.status === 'submitted') return '待验收'
+  return '待提交'
+}
+
+/** 没有 API Key 时也能给出结构化的任务分析 */
+function localAiReply(context, message) {
+  const tasks = context.assignedTasks
+  const lines = []
+
+  if (tasks.length === 0) {
+    lines.push('当前没有分配到你名下的分工。')
+    if (context.ownedActivities.length > 0) {
+      lines.push('你负责的活动：')
+      for (const activity of context.ownedActivities) {
+        lines.push(
+          `- ${activity.title}：${activity.stats.done}/${activity.stats.total} 已完成，` +
+            `${activity.stats.unassigned} 项未认领，${activity.stats.late} 项逾期`,
+        )
+      }
+      lines.push('可以先把未认领的分工分配出去，或提醒逾期负责人。')
+    } else {
+      lines.push('登录后如果有新的分工，这里会自动读取。')
+    }
+    return lines.join('\n')
+  }
+
+  lines.push(`你当前有 ${tasks.length} 项分工：`)
+  for (const task of tasks) {
+    let line = `- ${task.title}（${task.activity}）：${aiStatusText(task)}，进度 ${task.progress}`
+    if (task.dueAt) {
+      line += `，截止 ${String(task.dueAt).slice(0, 16).replace('T', ' ')}`
+    }
+    lines.push(line)
+    if (task.reviewNote) lines.push(`  退回原因：${task.reviewNote}`)
+    if (task.pendingFields.length > 0) lines.push(`  还需提交：${task.pendingFields.join('、')}`)
+  }
+
+  lines.push('')
+  if (/材料|提交|需要|准备/.test(message)) {
+    const pending = tasks.filter((task) => task.pendingFields.length > 0)
+    lines.push(
+      pending.length > 0
+        ? '建议先补齐上面列出的提交项。'
+        : '当前提交项都已交齐，等待负责人验收即可。',
+    )
+  } else if (/退回|驳回|原因/.test(message)) {
+    const rejected = tasks.filter((task) => task.reviewNote)
+    lines.push(rejected.length > 0 ? '先按退回原因修改，再重新提交材料。' : '当前没有退回记录。')
+  } else if (/截止|时间|多久/.test(message)) {
+    lines.push('优先处理截止时间最近的任务，已退回的任务先改。')
+  } else {
+    lines.push('建议顺序：先处理已退回的任务，再补齐待提交材料，最后确认截止时间。')
+  }
+
+  return lines.join('\n')
+}
+
+function normalizeAiHistory(value) {
+  if (!Array.isArray(value)) return []
+  return value
+    .slice(-12)
+    .map((item) => ({
+      role: item && item.role === 'assistant' ? 'assistant' : 'user',
+      content: String(item && item.content ? item.content : '').slice(0, 2000),
+    }))
+    .filter((item) => item.content.trim() !== '')
+}
+
+async function callAiModel(messages) {
+  const url = AI_BASE_URL.endsWith('/chat/completions')
+    ? AI_BASE_URL
+    : `${AI_BASE_URL}/chat/completions`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS)
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${AI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        messages,
+        temperature: 0.3,
+        max_tokens: 800,
+      }),
+      signal: controller.signal,
+    })
+
+    if (!response.ok) {
+      console.warn(`[ai] 模型接口返回 ${response.status}`)
+      throw new ApiError('ai_upstream_error', 502)
+    }
+
+    const data = await response.json()
+    const content = data?.choices?.[0]?.message?.content
+    assert(typeof content === 'string' && content.trim() !== '', 'ai_empty_reply')
+    return content.trim()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function aiChat(args) {
+  const user = requireUser(args.p_session)
+  const message = String(args.p_message ?? '').trim()
+  assert(message !== '', 'message_required')
+  assert(message.length <= 2000, 'message_too_long')
+
+  const context = aiContextFor(user)
+  const history = normalizeAiHistory(args.p_history)
+
+  if (AI_API_KEY === '') {
+    return { reply: localAiReply(context, message), configured: false, fallback: true }
+  }
+
+  const system = [
+    '你是「派活」的校园活动分工助手。',
+    '只能依据提供的当前用户任务数据回答，不要编造任务、提交项或负责人。',
+    '回答用简体中文，先给结论，再给可执行步骤；涉及材料时列出具体提交项。',
+    '控制在 400 字以内。',
+  ].join('')
+  const userContent =
+    `当前用户任务数据（JSON）：\n${JSON.stringify(context, null, 2)}\n\n` +
+    `用户问题：${message}`
+
+  try {
+    const reply = await callAiModel([
+      { role: 'system', content: system },
+      ...history,
+      { role: 'user', content: userContent },
+    ])
+    return { reply, configured: true, fallback: false }
+  } catch (error) {
+    console.warn(`[ai] 调用失败：${error instanceof Error ? error.message : 'unknown'}`)
+    return {
+      reply: `${localAiReply(context, message)}\n\n模型服务暂时不可用，以上为本地任务分析。`,
+      configured: true,
+      fallback: true,
+    }
+  }
+}
+
 const handlers = {
   login,
   me,
   logout,
+  ai_chat: aiChat,
   list_messages: listMessages,
   mark_messages_read: markMessagesRead,
   list_my_tasks: listMyTasks,
@@ -1221,7 +1440,7 @@ const server = createServer(async (req, res) => {
     try {
       const raw = await readBody(req)
       const args = raw.trim() === '' ? {} : JSON.parse(raw)
-      const result = handler({ ...args, __base: base }, base)
+      const result = await handler({ ...args, __base: base }, base)
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       res.end(JSON.stringify(result))
     } catch (error) {

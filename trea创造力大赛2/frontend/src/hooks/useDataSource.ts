@@ -8,6 +8,8 @@ import type {
   ActivityBundle,
   ActivitySummary,
   AddTaskAttachmentInput,
+  AiChatMessage,
+  AiChatReply,
   AppMessage,
   CreateActivityInput,
   ImportActivityInput,
@@ -128,6 +130,14 @@ export function useMarkMessagesRead() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.messages })
     },
+  })
+}
+
+/** AI 小助手：后端自动附带当前用户的任务上下文 */
+export function useAiChat() {
+  const source = useDataSource()
+  return useMutation<AiChatReply, Error, { message: string; history: AiChatMessage[] }>({
+    mutationFn: (input) => source.aiChat(input.message, input.history),
   })
 }
 

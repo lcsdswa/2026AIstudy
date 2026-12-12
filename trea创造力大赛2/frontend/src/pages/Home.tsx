@@ -9,6 +9,7 @@ import {
   useMyTasks,
 } from '@/hooks/useDataSource'
 import { useAuth } from '@/hooks/useAuth'
+import { AiAssistant } from '@/components/AiAssistant'
 import { formatDue } from '@/lib/format'
 import type { ActivitySummary, MyTask } from '@/lib/dataTypes'
 
@@ -378,6 +379,8 @@ export default function Home() {
           </Link>
         </div>
       </footer>
+
+      <AiAssistant />
 
       {showMessages ? (
         <div className="layer" role="dialog" aria-modal="true" aria-label="消息">

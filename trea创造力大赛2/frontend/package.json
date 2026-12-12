@@ -4,8 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "clean:tmp": "node scripts/clean-tmp.mjs",
+    "predev": "node scripts/clean-tmp.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/clean-tmp.mjs",
     "build": "tsc --noEmit && vite build && node scripts/package.mjs",
+    "postbuild": "node scripts/clean-tmp.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

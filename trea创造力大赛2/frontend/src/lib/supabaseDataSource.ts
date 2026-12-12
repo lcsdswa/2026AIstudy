@@ -6,6 +6,8 @@ import {
   type ActivityBundle,
   type ActivitySummary,
   type AddTaskAttachmentInput,
+  type AiChatMessage,
+  type AiChatReply,
   type AppMessage,
   type AppUser,
   type CreateActivityInput,
@@ -246,6 +248,14 @@ export const supabaseDataSource: DataSource = {
     return rpc<{ ok: boolean }>('mark_messages_read', {
       ...sessionArgs(),
       ...(messageIds !== undefined ? { p_ids: messageIds } : {}),
+    })
+  },
+
+  async aiChat(message: string, history: AiChatMessage[]): Promise<AiChatReply> {
+    return rpc<AiChatReply>('ai_chat', {
+      ...sessionArgs(),
+      p_message: message,
+      p_history: history,
     })
   },
 

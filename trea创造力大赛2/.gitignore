@@ -1,7 +1,11 @@
 node_modules
 dist
 .env
-.env.local
+.env.*
+!.env.example
 backend/.temp
 backend/data
+paihuo-data
+execution-config.json
+*.timestamp-*.mjs
 *.log

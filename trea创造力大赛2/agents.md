@@ -2,7 +2,7 @@
 
 本文件是 AI 编码代理进入本仓库时的统一约定。**先读本文件，再改代码**。实现与本文冲突时，以本文和当前代码为准，并同步回改 4 份规格文档。
 
-最后核对：2026-12-09 · 对应当前可运行版本（根目录名单 + 本地 Node 后端 + TRAE 公网部署 + 只读活动链接）。
+最后核对：2026-12-12 · 对应当前可运行版本（根目录名单 + 本地 Node 后端 + AI 小助手接入 DeepSeek + TRAE 公网部署 + 只读活动链接）。
 
 ## 一、项目概览
 
@@ -21,12 +21,15 @@
 - 参与者：被写进分工负责人姓名的人，登录后首页出现「我的分工」；可上传材料、重新提交。
 - 消息：退回/验收写进每位负责人自己的账号；参与者上传后给总负责人写一条未读提醒。
 - 活动链接：`/#/share?d=...` 是**公开只读快照**，未登录也能看，页面上没有任何操作按钮。
+- AI 小助手：首页右下角入口，可对话并读取当前账号的分工/负责活动；后端只把当前用户可见的数据交给模型。已接入 DeepSeek，线上与本地均可返回真实模型回答。
+- 公网部署：`https://37opw8fqyvttcyqv9h2.traesite.cn`（TRAE FunctionWeb，所有人可见，运行时数据在临时目录，重启重置）。
 - 数据：活动、部门、分工、提交项、附件、消息、账号、会话全部落库。
 - 上传限制：单文件 ≤ 1.5MB，每条分工最多 3 个文件，请求体 ≤ 8MB。
 
 未接入 / 已移除：
 
-- 未接入 AI 模型调用；`/a/:id/ai` 是手工「活动分工」确认页，不是模型生成。
+- AI 拆分工未实现；`/a/:id/ai` 仍是手工「活动分工」确认页。AI 小助手只做任务分析与问答。
+- AI 走 OpenAI 兼容接口，当前为 DeepSeek；未配置 `AI_API_KEY` 时自动退回本地任务分析，不影响使用。
 - 已移除邮件通知、邮箱收集、提交链接入口。`/t/:token` 仅为历史链接保留，正常流程不再生成。
 - 未实现导出 CSV、催办 UI、模板复用、多组织者。
 - 不做公开报名、多租户、即时通讯。
@@ -43,6 +46,17 @@ cd frontend
 # 启动后端（仓库根目录）
 & "C:\node.js\node.exe" backend\server.mjs
 ```
+
+AI 小助手使用 OpenAI 兼容接口，Key 只放后端环境变量（当前选用 DeepSeek）：
+
+```powershell
+$env:AI_API_KEY='你的 Key'
+$env:AI_BASE_URL='https://api.deepseek.com/v1'   # 换成服务商地址，需兼容 /chat/completions
+$env:AI_MODEL='deepseek-chat'                    # 换成服务商模型名
+& "C:\node.js\node.exe" backend\server.mjs
+```
+
+TRAE 线上版本的部署运行环境已注入 DeepSeek Key（`AI_BASE_URL=https://api.deepseek.com/v1`、`AI_MODEL=deepseek-chat`），线上 AI 走真实模型；本地未设置这些环境变量时仍退回本地任务分析。
 
 - 本机：`http://localhost:8787`
 - 同一 Wi-Fi：`http://<电脑局域网IP>:8787`
@@ -87,12 +101,13 @@ frontend/
 ├─ index.html                构建产物（单文件，后端直接托管）
 ├─ app/index.html            开发入口
 ├─ scripts/package.mjs       构建后写入 frontend/index.html
+├─ scripts/clean-tmp.mjs     清理 Vite 配置临时文件（predev/prebuild 自动执行）
 └─ src/
    ├─ app/router.tsx         11 条路由
    ├─ app/layout.tsx         登录门禁；/share 例外公开
    ├─ pages/                 Login Home NewActivity JoinActivity ActivityDetail
    │                         EditActivity AiConfirm Join SharedActivity Archive
-   ├─ components/            ProgressRing ActivityView TaskReviewSheet
+   ├─ components/            AiAssistant ProgressRing ActivityView TaskReviewSheet AiAssistant
    ├─ hooks/                 useAuth useDataSource
    ├─ lib/                   dataTypes dataSource localDataSource
    │                         supabaseDataSource session format newDraft share clipboard
@@ -167,6 +182,7 @@ backend/
 - 登录：`login` / `me` / `logout`。
 - 我的：`list_my_activities` / `list_my_tasks` / `get_my_task` / `submit_my_field` / `add_my_attachment` / `remove_my_attachment`。
 - 消息：`list_messages` / `mark_messages_read`。
+- AI：`ai_chat`（`p_session`、`p_message`、`p_history`）；后端自动附带当前用户分工与负责活动。
 - 负责人：`create_activity_as_user` / `get_activity_as_user` / `update_activity_as_user` / `delete_activity_as_user` / `upsert_task_as_user` / `delete_task_as_user` / `accept_task_as_user` / `reject_task_as_user`。
 - 历史 token 接口保留但 UI 不再使用：`issue_task_token` / `get_task_by_token` / `submit_field` / `add_task_attachment` / `remove_task_attachment` / `list_owner_activities` / `list_owner_messages`。
 
@@ -188,6 +204,7 @@ backend/
 | 登录 | 名单账号登录 | 成功进入首页；错误提示能区分学号/姓名问题 |
 | 黄金路径 | 负责人建活动→分工→参与者提交→负责人退回→参与者重传→验收 | 步步有消息/状态变化 |
 | 只读链接 | 未登录打开 `/share?d=...` | 能看到详情，无任何按钮 |
+| AI 小助手 | 首页右下角入口，问「分析我的任务」 | 能读到本人的分工；未配置 Key 时返回本地分析 |
 
 提交前检查：`tsc --noEmit`、`vite build`、黄金路径、手机同 Wi-Fi 打开。
 
@@ -211,7 +228,7 @@ backend/
 
 ## 十三、禁止事项
 
-- 不声称实现了未实现的功能；AI、邮件、导出、跨公网都不在当前版本。
+- 不声称实现了未实现的功能；AI 对话已实现，但 AI 拆分工、邮件、导出仍不在当前版本。
 - 不在前端或仓库写入密钥、token、真实学生隐私数据。
 - 不绕过 `DataSource` 直接 fetch 表，不引入 Tailwind / 第二套鉴权。
 - 不删除或重写 4 份规格文档来「让文档好看」；文档必须与代码同步。

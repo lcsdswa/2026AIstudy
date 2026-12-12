@@ -10,7 +10,7 @@ import JoinActivity from '@/pages/JoinActivity'
 import NewActivity from '@/pages/NewActivity'
 import SharedActivity from '@/pages/SharedActivity'
 
-// 10 条路由，与 04-UI设计文档.md 第 4 节页面清单逐条对应（旧 /a/:id 看板重定向到详情，/share 为参与者只读链接）
+// 11 条路由（含 /a/:id 重定向），与 04-UI设计文档.md 第 3 节页面清单逐条对应
 // 用 hash 路由：既可部署到静态托管，也能直接双击 dist/index.html 打开（file:// 下 history 路由不可用）
 export const router = createHashRouter([
   {

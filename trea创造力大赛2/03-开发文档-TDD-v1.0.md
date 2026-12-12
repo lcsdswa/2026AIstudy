@@ -1,7 +1,7 @@
 # 开发文档 TDD · 派活
 
 > 技术设计与实现规格
-> 版本 v1.1（实现对齐版）· 2026-12-04
+> 版本 v1.2（实现对齐版）· 2026-12-12
 > 对应《02-需求文档-PRD-v1.0》与当前代码
 
 ---
@@ -18,7 +18,7 @@
 | 可选后端 | Supabase Postgres RPC | 001–004 迁移，未配置时不启用 |
 | 部署 | Node 单进程 / Docker / 单文件 HTML | 无服务器函数依赖 |
 
-**当前未接入**：外部 AI 模型、邮件服务、对象存储。前端构建产物不含任何密钥。
+**当前未接入**：邮件服务、对象存储、AI 拆分工。AI 小助手已接入 DeepSeek（OpenAI 兼容接口）；未配置 Key 时使用本地任务分析。前端构建产物不含任何密钥。
 
 ## 2. 鉴权模型
 
@@ -42,6 +42,7 @@ frontend/
 ├─ index.html                 单文件构建产物（后端托管）
 ├─ app/index.html             开发入口
 ├─ scripts/package.mjs        构建后复制为 frontend/index.html
+├─ scripts/clean-tmp.mjs      清理 vite.config.ts.timestamp-*.mjs 残留
 └─ src/
    ├─ app/router.tsx          11 条路由
    ├─ app/layout.tsx          登录门禁；/share 公开
@@ -56,7 +57,7 @@ frontend/
    │  ├─ Join.tsx             参与者提交（/task/:id；兼容 /t/:token）
    │  ├─ SharedActivity.tsx   公开只读链接
    │  └─ Archive.tsx          已结束活动
-   ├─ components/             ProgressRing / ActivityView / TaskReviewSheet
+   ├─ components/             AiAssistant / ProgressRing / ActivityView / TaskReviewSheet
    ├─ hooks/                  useAuth / useDataSource
    ├─ lib/                    dataTypes dataSource localDataSource
    │                          supabaseDataSource session format newDraft share clipboard
@@ -122,6 +123,7 @@ messages(id, userId, activityId, taskId, type, title, body, createdAt, readAt)
 | `remove_my_attachment` | `p_session`, `p_task`, `p_attachment` | 删除自己的材料 |
 | `list_messages` | `p_session` | 我的消息 |
 | `mark_messages_read` | `p_session` | 全部标已读 |
+| `ai_chat` | `p_session`, `p_message`, `p_history` | 读取本人分工/活动并对话；返回 `{ reply, configured, fallback }` |
 
 ### 5.2 总负责人
 
@@ -158,7 +160,7 @@ messages(id, userId, activityId, taskId, type, title, body, createdAt, readAt)
 
 ## 8. 部署形态
 
-### 8.1 本机 / 同一 Wi-Fi（当前唯一可验证形态）
+### 8.1 本机 / 同一 Wi-Fi
 
 ```
 浏览器 --HTTP--> Node :8787
@@ -184,7 +186,16 @@ docker run -p 8080:8080 -v paihuo-data:/data paihuo
 
 ### 8.3 纯静态
 
-`frontend/index.html` 可直接打开，但此时是 localStorage 本地演示模式，没有后端名单与会话校验。
+`frontend/index.html` 可直接打开，但此时是 localStorage 本地演示模式，没有后端名单与会话校验；AI 小助手在该模式下只做本地任务分析。
+
+### 8.4 TRAE 公网（FunctionWeb）
+
+公网地址：`https://37opw8fqyvttcyqv9h2.traesite.cn`（所有人可见）。
+
+- 部署源为 `paihuo-standalone.mjs`，部署时复制为 `server.mjs`；`build.sh` 产出 `dist/`，`run.sh` 在前台执行 `node server.mjs`。
+- 运行时配置：端口 `8000`、`DATA_DIR=/tmp/paihuo-data`，并注入 `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL`（DeepSeek）。
+- 运行时数据（`db.json`、上传附件、名单）位于容器临时目录，实例重启或重新部署即重置；演示前需重新建数据。
+- Key 只存在于运行环境，前端构建产物与仓库文件中都没有明文 Key；能登录 TRAE 项目或查看部署配置的人可以看到该环境变量。
 
 ## 9. 环境变量
 
@@ -195,6 +206,13 @@ docker run -p 8080:8080 -v paihuo-data:/data paihuo
 | `USERS_FILE` | 名单文件路径，默认 `<仓库根>/可登录名单.csv` |
 | `USERS_DIR` | 可选名单文件夹，默认 `<DATA_DIR>/allowed-users`；仅当 `USERS_FILE` 不存在时读取 |
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | 启用 Supabase 数据源（当前未配置） |
+| `AI_API_KEY` | 模型 API Key；只放后端，禁止写入前端 |
+| `AI_BASE_URL` | OpenAI 兼容接口地址，默认 `https://api.openai.com/v1` |
+| `AI_MODEL` | 模型名，默认 `gpt-4o-mini` |
+
+AI 请求发往 `<AI_BASE_URL>/chat/completions`。后端会附带当前用户的分工、提交项、退回原因和本人负责活动的统计；不会读取其他人的数据。未配置 Key 或模型调用失败时，返回结构化本地分析，`fallback=true`。
+
+当前部署使用 DeepSeek：`AI_BASE_URL=https://api.deepseek.com/v1`、`AI_MODEL=deepseek-chat`，Key 只存在于 TRAE 部署运行环境与本地环境变量中，前端构建产物不含任何 Key。
 
 ## 10. 错误处理
 
@@ -217,12 +235,14 @@ docker run -p 8080:8080 -v paihuo-data:/data paihuo
 4. 负责人建活动后，活动出现在自己首页；参与者账号首页出现「我的分工」。
 5. 参与者上传 → 负责人消息角标变化 → 退回 → 参与者看到原因 → 重传 → 验收通过。
 6. 未登录窗口打开 `/share?d=...` 只读，无按钮。
-7. 删除测试活动后，`db.json` 无残留分工/附件/消息，`uploads` 无孤儿文件。
+7. 首页 AI 小助手能读到本人分工；未配置 Key 时返回本地分析，配置后返回模型回答。
+8. 线上 `https://37opw8fqyvttcyqv9h2.traesite.cn` 能登录，AI 小助手返回 `configured=true, fallback=false`。
+9. 删除测试活动后，`db.json` 无残留分工/附件/消息，`uploads` 无孤儿文件。
 
 ## 12. 已知限制
 
-- 仅同一局域网可跨设备；无公网穿透。
-- 无 AI 生成；`/a/:id/ai` 为手工分工页。
+- 本机默认仅同一局域网可跨设备；公网已通过 TRAE FunctionWeb 提供，但运行时数据在临时目录，实例重启或重新部署会重置。
+- AI 小助手已接入 DeepSeek；未配置 Key 或模型失败时只有本地任务分析。`/a/:id/ai` 仍是手工分工页。
 - 无邮件、导出、催办、模板。
 - 附件全部落本机磁盘，未接对象存储；Docker 需挂载持久卷。
 - 单文件 1.5MB 限制来自 localStorage 演示兼容与请求体控制，不是浏览器上限。

@@ -6,6 +6,8 @@ import {
   type ActivityBundle,
   type ActivitySummary,
   type AddTaskAttachmentInput,
+  type AiChatMessage,
+  type AiChatReply,
   type AppMessage,
   type AppMessageType,
   type AppUser,
@@ -599,6 +601,71 @@ export const localDataSource: DataSource = {
     }
     persist(db)
     return { ok: true }
+  },
+
+  async aiChat(message: string, _history: AiChatMessage[]): Promise<AiChatReply> {
+    const db = readDb()
+    const user = requireSessionUser(db)
+    const tasks = db.tasks
+      .filter((task) => task.status !== 'cancelled' && isTaskAssignee(task, user))
+      .map((task) => {
+        const activity = db.activities.find((item) => item.id === task.activityId)
+        const fields = db.fields.filter((field) => field.taskId === task.id && field.active)
+        const submissions = db.submissions.filter((submission) => submission.taskId === task.id)
+        const pendingFields = fields
+          .filter(
+            (field) =>
+              !submissions.some(
+                (submission) =>
+                  submission.fieldId === field.id &&
+                  (submission.status === 'submitted' || submission.status === 'approved'),
+              ),
+          )
+          .map((field) => field.label)
+        const progress = progressFor(db, task.id)
+        return {
+          title: task.title,
+          activity: activity ? activity.title : '',
+          status: task.status,
+          reviewNote: task.reviewNote ?? null,
+          pendingFields,
+          done: progress.done,
+          total: progress.total,
+          dueAt: task.dueAt,
+        }
+      })
+
+    if (tasks.length === 0) {
+      return {
+        reply: '当前没有分配到你名下的分工。登录后如果有新的分工，这里会自动读取。',
+        configured: false,
+        fallback: true,
+      }
+    }
+
+    const lines = [`我是 AI 小助手（本地演示模式）。你当前有 ${tasks.length} 项分工：`]
+    for (const task of tasks) {
+      const status =
+        task.status === 'done'
+          ? '已通过'
+          : task.reviewNote
+            ? '已退回'
+            : task.status === 'submitted'
+              ? '待验收'
+              : '待提交'
+      lines.push(
+        `- ${task.title}（${task.activity}）：${status}，进度 ${task.done}/${task.total}`,
+      )
+      if (task.reviewNote) lines.push(`  退回原因：${task.reviewNote}`)
+      if (task.pendingFields.length > 0) lines.push(`  还需提交：${task.pendingFields.join('、')}`)
+    }
+    lines.push('')
+    lines.push(
+      /退回|驳回|原因/.test(message)
+        ? '先按退回原因修改，再重新提交材料。'
+        : '建议先补齐待提交材料，再确认截止时间；已退回的任务优先处理。',
+    )
+    return { reply: lines.join('\n'), configured: false, fallback: true }
   },
 
   async listMyTasks(): Promise<MyTask[]> {
