@@ -29,6 +29,7 @@
 | 访客 | 无 | 只能打开 `/share` 只读快照 |
 
 - 登录：`login(name, studentId)` → `{ token, user }`；token 为 32 字节随机值，服务端存 `app_session`，有效期 30 天。
+- 注册：`register(name, studentId)` 校验姓名/学号格式与学号唯一后，追加到名单文件（`可登录名单.csv`、`users.json` 或 `allowed-users/可登录名单.csv`），返回与登录相同的 `{ token, user }`。
 - 前端 token 存 `sessionStorage`（每个标签页独立），刷新保持、新开标签页重新登录；退出时调用 `logout`。
 - 后端每个 RPC 通过 `p_session` 重新取用户；失效返回 401 `unauthorized`，前端清会话回登录页。
 - 旧 `owner_token` / `task_token` 仅用于历史活动与历史链接；新流程不签发提交链接。
@@ -113,6 +114,7 @@ messages(id, userId, activityId, taskId, type, title, body, createdAt, readAt)
 | RPC | 入参 | 说明 |
 | --- | --- | --- |
 | `login` | `p_name`, `p_student_id` | 返回 `{ token, user }` |
+| `register` | `p_name`, `p_student_id` | 写入名单并返回 `{ token, user }`；错误码 `invalid_name` / `invalid_student_id` / `student_id_exists` |
 | `me` | `p_session` | 返回当前用户 |
 | `logout` | `p_session` | 删除会话 |
 | `list_my_activities` | `p_session` | 我创建或参与的活动 |
@@ -231,7 +233,7 @@ AI 请求发往 `<AI_BASE_URL>/chat/completions`。后端会附带当前用户�
 
 1. `frontend` 执行 `npm run typecheck` 无错误。
 2. `npm run build` 生成单文件，后端页面无缓存旧版。
-3. 名单账号能登录；错误姓名/学号有具体提示。
+3. 名单账号能登录；错误姓名/学号有具体提示；注册新账号后自动登录，重启后端仍可登录。
 4. 负责人建活动后，活动出现在自己首页；参与者账号首页出现「我的分工」。
 5. 参与者上传 → 负责人消息角标变化 → 退回 → 参与者看到原因 → 重传 → 验收通过。
 6. 未登录窗口打开 `/share?d=...` 只读，无按钮。

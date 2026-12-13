@@ -560,6 +560,21 @@ export const localDataSource: DataSource = {
     return { token, user: roundTrip(user) }
   },
 
+  async register(name: string, studentId: string): Promise<{ token: string; user: AppUser }> {
+    const db = readDb()
+    const trimmedName = name.trim()
+    const id = studentId.replace(/\s+/g, '')
+    if (!/^[0-9A-Za-z_-]{4,20}$/.test(id)) {
+      throw new Error('学号需为 4-20 位字母、数字、下划线或短横线')
+    }
+    if (db.users.some((item) => item.studentId === id)) {
+      throw new Error('这个学号已经注册过，请直接登录')
+    }
+    db.users.push({ id: newId(), name: trimmedName, studentId: id })
+    persist(db)
+    return localDataSource.login(trimmedName, id)
+  },
+
   async me(token: string): Promise<AppUser> {
     const db = readDb()
     const session = db.sessions.find((item) => item.token === token)

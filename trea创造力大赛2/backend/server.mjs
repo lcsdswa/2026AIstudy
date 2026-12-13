@@ -13,6 +13,7 @@
 
 import { createServer } from 'node:http'
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -175,8 +176,42 @@ function readAllowlistEntries() {
   return { entries, found }
 }
 
-function syncAllowlist() {
-  const { entries, found } = readAllowlistEntries()
+/** 注册成功后把账号追加到名单文件，保证重启后仍能登录 */
+function appendAllowlistEntry(name, studentId) {
+  const target = existsSync(USERS_FILE)
+    ? USERS_FILE
+    : existsSync(USERS_DIR) && statSync(USERS_DIR).isDirectory()
+      ? path.join(USERS_DIR, '可登录名单.csv')
+      : USERS_FILE
+  mkdirSync(path.dirname(target), { recursive: true })
+
+  if (path.extname(target).toLowerCase() === '.json') {
+    let list = []
+    let wrapped = false
+    if (existsSync(target)) {
+      const parsed = JSON.parse(readFileSync(target, 'utf8').replace(/^\uFEFF/, '') || '[]')
+      if (Array.isArray(parsed)) {
+        list = parsed
+      } else if (Array.isArray(parsed?.users)) {
+        list = parsed.users
+        wrapped = true
+      }
+    }
+    list.push({ name, studentId })
+    const payload = wrapped ? { users: list } : list
+    writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
+    return
+  }
+
+  if (!existsSync(target)) {
+    appendFileSync(target, '\uFEFF姓名,学号\n', 'utf8')
+  } else if (!readFileSync(target, 'utf8').endsWith('\n')) {
+    appendFileSync(target, '\n', 'utf8')
+  }
+  appendFileSync(target, `${name},${studentId}\n`, 'utf8')
+}
+
+function syncAllowlist() {  const { entries, found } = readAllowlistEntries()
   if (!found) return
 
   let changed = false
@@ -974,6 +1009,25 @@ function login(args) {
   return { token, user: publicUser(user) }
 }
 
+function register(args) {
+  const name = String(args.p_name ?? '').trim()
+  const studentId = normStudentId(String(args.p_student_id ?? ''))
+  assert(name !== '' && studentId !== '', 'credentials_required')
+  assert(Array.from(name).length <= 20 && !/[,，;；\s]/.test(name), 'invalid_name')
+  assert(/^[0-9A-Za-z_-]{4,20}$/.test(studentId), 'invalid_student_id')
+  assert(db.appUsers.every((user) => user.studentId !== studentId), 'student_id_exists')
+
+  appendAllowlistEntry(name, studentId)
+  db.appUsers.push({
+    id: randomUUID(),
+    name,
+    studentId,
+    createdAt: now(),
+  })
+  saveDb()
+  return login({ p_name: name, p_student_id: studentId })
+}
+
 function me(args) {
   return publicUser(requireUser(args.p_session))
 }
@@ -1311,6 +1365,7 @@ async function aiChat(args) {
 
 const handlers = {
   login,
+  register,
   me,
   logout,
   ai_chat: aiChat,

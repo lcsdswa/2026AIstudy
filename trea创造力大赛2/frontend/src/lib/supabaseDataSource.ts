@@ -75,6 +75,11 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
       throw new Error('登录已失效，请重新登录')
     }
     if (message === 'credentials_required') throw new Error('请填写姓名和学号')
+    if (message === 'student_id_exists') throw new Error('这个学号已经注册过，请直接登录')
+    if (message === 'invalid_student_id') {
+      throw new Error('学号需为 4-20 位字母、数字、下划线或短横线')
+    }
+    if (message === 'invalid_name') throw new Error('姓名需为 1-20 个字，且不能包含空格或标点')
     if (body === null) {
       throw new Error(
         `当前页面不是从后端服务打开的（${window.location.origin}），请改用 http://localhost:8787`,
@@ -227,6 +232,13 @@ function summarizeImported(input: ImportActivityInput): ActivityBundle {
 export const supabaseDataSource: DataSource = {
   async login(name: string, studentId: string): Promise<{ token: string; user: AppUser }> {
     return rpc<{ token: string; user: AppUser }>('login', {
+      p_name: name,
+      p_student_id: studentId,
+    })
+  },
+
+  async register(name: string, studentId: string): Promise<{ token: string; user: AppUser }> {
+    return rpc<{ token: string; user: AppUser }>('register', {
       p_name: name,
       p_student_id: studentId,
     })

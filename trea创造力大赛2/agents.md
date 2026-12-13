@@ -2,7 +2,7 @@
 
 本文件是 AI 编码代理进入本仓库时的统一约定。**先读本文件，再改代码**。实现与本文冲突时，以本文和当前代码为准，并同步回改 4 份规格文档。
 
-最后核对：2026-12-12 · 对应当前可运行版本（根目录名单 + 本地 Node 后端 + AI 小助手接入 DeepSeek + TRAE 公网部署 + 只读活动链接）。
+最后核对：2026-12-13 · 对应当前可运行版本（根目录名单 + 登录页注册 + 本地 Node 后端 + AI 小助手接入 DeepSeek + TRAE 公网部署 + 只读活动链接）。
 
 ## 一、项目概览
 
@@ -16,7 +16,7 @@
 
 已实现并验证：
 
-- 登录：只有名单内的「姓名 + 学号」能登录；姓名与学号必须来自同一行。
+- 登录：只有名单内的「姓名 + 学号」能登录；姓名与学号必须来自同一行。登录页可注册新账号，注册写入名单后自动登录。
 - 总负责人：创建活动的人就是总负责人，按账号判定，可改名、删除、分工、验收。
 - 参与者：被写进分工负责人姓名的人，登录后首页出现「我的分工」；可上传材料、重新提交。
 - 消息：退回/验收写进每位负责人自己的账号；参与者上传后给总负责人写一条未读提醒。
@@ -75,6 +75,7 @@ Docker：`Dockerfile` 监听 8080，`DATA_DIR=/data`，会把根目录的 `可�
 - 名单文件：项目根目录 `可登录名单.csv`（可用 `USERS_FILE` 指向别处）。一行一个账号：`姓名,学号`。
 - 也支持 `USERS_DIR` 名单文件夹，放多个 `.csv` / `.txt` / `.json`；仅在根名单文件不存在时才读取。
 - 根名单文件是唯一默认来源；修改后重启后端生效。
+- 注册：登录页「注册新账号」→ `register` RPC。姓名 1-20 字且不含空格/标点；学号 4-20 位字母、数字、下划线或短横线，且不能与已有学号重复；成功后追加到名单文件并直接登录。
 - 登录必须**同一行的姓名与学号完全对应**；姓名会忽略空格和零宽字符，学号会忽略空白。
 - 错误码：`student_id_not_found`（学号不在名单）、`name_mismatch`（姓名对不上）。
 - 登录态存在 **sessionStorage**：当前标签页刷新保持登录；新开标签页、重开浏览器需要重新登录。服务端会话 30 天，仅作校验。
@@ -107,7 +108,7 @@ frontend/
    ├─ app/layout.tsx         登录门禁；/share 例外公开
    ├─ pages/                 Login Home NewActivity JoinActivity ActivityDetail
    │                         EditActivity AiConfirm Join SharedActivity Archive
-   ├─ components/            AiAssistant ProgressRing ActivityView TaskReviewSheet AiAssistant
+   ├─ components/            AiAssistant ProgressRing ActivityView TaskReviewSheet
    ├─ hooks/                 useAuth useDataSource
    ├─ lib/                   dataTypes dataSource localDataSource
    │                         supabaseDataSource session format newDraft share clipboard
@@ -179,7 +180,7 @@ backend/
 
 ## 九、RPC 与消息
 
-- 登录：`login` / `me` / `logout`。
+- 登录：`login` / `register` / `me` / `logout`。
 - 我的：`list_my_activities` / `list_my_tasks` / `get_my_task` / `submit_my_field` / `add_my_attachment` / `remove_my_attachment`。
 - 消息：`list_messages` / `mark_messages_read`。
 - AI：`ai_chat`（`p_session`、`p_message`、`p_history`）；后端自动附带当前用户分工与负责活动。
@@ -202,6 +203,7 @@ backend/
 | 构建 | `npm run build`（在 frontend） | 生成单文件 `frontend/index.html` |
 | 启动 | `node backend/server.mjs` | 8787 可访问，`/health` 返回 ok |
 | 登录 | 名单账号登录 | 成功进入首页；错误提示能区分学号/姓名问题 |
+| 注册 | 登录页「注册新账号」，填新姓名 + 新学号 | 自动登录；重启后端后仍能登录；重复学号、非法姓名/学号被拒绝 |
 | 黄金路径 | 负责人建活动→分工→参与者提交→负责人退回→参与者重传→验收 | 步步有消息/状态变化 |
 | 只读链接 | 未登录打开 `/share?d=...` | 能看到详情，无任何按钮 |
 | AI 小助手 | 首页右下角入口，问「分析我的任务」 | 能读到本人的分工；未配置 Key 时返回本地分析 |

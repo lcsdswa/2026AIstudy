@@ -26,6 +26,8 @@ import type {
 export interface DataSource {
   /** 名单内用户才能登录：姓名 + 学号 */
   login(name: string, studentId: string): Promise<{ token: string; user: AppUser }>
+  /** 注册：姓名 + 学号写入名单后直接登录 */
+  register(name: string, studentId: string): Promise<{ token: string; user: AppUser }>
   me(token: string): Promise<AppUser>
   logout(token: string): Promise<{ ok: boolean }>
   listMessages(): Promise<AppMessage[]>

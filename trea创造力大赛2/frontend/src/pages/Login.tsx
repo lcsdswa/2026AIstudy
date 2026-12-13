@@ -3,7 +3,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { isSupabaseEnabled } from '@/lib/supabaseDataSource'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, register } = useAuth()
+  const [mode, setMode] = useState<'login' | 'register'>('login')
   const [name, setName] = useState('')
   const [studentId, setStudentId] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -38,9 +39,14 @@ export default function Login() {
     setPending(true)
     setError(null)
     try {
-      await login(trimmedName, trimmedId)
+      if (mode === 'register') {
+        await register(trimmedName, trimmedId)
+      } else {
+        await login(trimmedName, trimmedId)
+      }
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : '登录失败，请稍后重试')
+      const fallback = mode === 'register' ? '注册失败，请稍后重试' : '登录失败，请稍后重试'
+      setError(nextError instanceof Error ? nextError.message : fallback)
     } finally {
       setPending(false)
     }
@@ -52,10 +58,14 @@ export default function Login() {
         <div className="page-col">
           <header className="scr-head">
             <span className="crumb">派活</span>
-            <h1 className="display">登录</h1>
+            <h1 className="display">{mode === 'register' ? '注册' : '登录'}</h1>
           </header>
           <div className="rule" />
-          <p className="small muted">请使用数据库名单中的姓名和学号登录。</p>
+          <p className="small muted">
+            {mode === 'register'
+              ? '注册会把姓名和学号写入名单，成功后自动登录。'
+              : '请使用数据库名单中的姓名和学号登录。'}
+          </p>
 
           {backendState === 'down' ? (
             <p className="form-error">
@@ -105,7 +115,19 @@ export default function Login() {
             {error !== null ? <p className="form-error">{error}</p> : null}
 
             <button type="submit" className="btn btn-primary btn-block" disabled={pending}>
-              {pending ? '正在登录…' : '登录'}
+              {pending ? (mode === 'register' ? '正在注册…' : '正在登录…') : mode === 'register' ? '注册并登录' : '登录'}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              disabled={pending}
+              onClick={() => {
+                setError(null)
+                setMode(mode === 'register' ? 'login' : 'register')
+              }}
+            >
+              {mode === 'register' ? '返回登录' : '注册新账号'}
             </button>
           </form>
 

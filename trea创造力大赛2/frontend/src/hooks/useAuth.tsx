@@ -8,6 +8,7 @@ interface AuthValue {
   user: AppUser | null
   loading: boolean
   login(name: string, studentId: string): Promise<void>
+  register(name: string, studentId: string): Promise<void>
   logout(): void
 }
 
@@ -53,6 +54,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient, source],
   )
 
+  const register = useCallback(
+    async (name: string, studentId: string) => {
+      const result = await source.register(name, studentId)
+      writeSessionToken(result.token)
+      queryClient.clear()
+      setUser(result.user)
+    },
+    [queryClient, source],
+  )
+
   const logout = useCallback(() => {
     const token = readSessionToken()
     clearSessionToken()
@@ -73,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )
