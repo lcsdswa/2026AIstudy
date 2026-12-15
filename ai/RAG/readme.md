@@ -10,3 +10,13 @@ message:[{"role":"user","content":"问题1"},{"role":"assistant","content":"回�
 message:[{"role":"user","content":"问题1"},{"role":"assistant","content":"回答1"},{"role":"user","content":"问题2"},{"role":"assistant","content":"回答2"}]
 
 ## 训练
+1. 全量训练
+2. 增量训练（微调）
+
+# ollama
+1. 通过http请求调用ollama模型
+2. 通过ollama的各种功能发挥出来，需要使用ollama的sdk
+
+
+# vector 
+- 一个本地的轻量级向量数据库
