@@ -1,11 +1,4 @@
-function add(a, b) {
-    return a + b;
-}
-function sub(a, b) {
-    return a - b;
-}
+module.exports.add = function (a, b) { return a + b; }
+module.exports.PI = 3.14;
 
-module.exports = {
-    add,
-    sub
-};
+
