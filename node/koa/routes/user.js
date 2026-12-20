@@ -9,7 +9,7 @@ router.get('/register', (ctx) => {
         code: 200,
         msg: '注册成功'
     }
-})//接口：注册
+})//作用是返回注册成功的信息，包含状态码和成功信息  
 
 
 module.exports = router//导出路路由实例
