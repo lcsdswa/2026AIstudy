@@ -1,17 +1,17 @@
 // 答题页面需要的接口
-import Router from '@koa/router';
-const router = new Router();
+import Router from '@koa/router';//引入路由模块
+const router = new Router();//创建一个路由实例  
 import db from '../config/db.js';
 
 // 1. 先到数据库表 questions 随机获取一道题， 
 // 同时拿着这道题的id到 options 表中获取跟这道题相关的选项，返回给前端
 router.get('/question', async (ctx) => {
     // 从questions表中找出一条随机数据
-    const [rows] = await db.query('SELECT * FROM questions ORDER BY RAND() LIMIT 1')
+    const [rows] = await db.query('SELECT * FROM questions ORDER BY RAND() LIMIT 1')//从questions表中找出一条随机数据
     const data = rows[0]
     const [optionsRows] = await db.query('SELECT * FROM options WHERE question_id = ?', [data.id])
     data.options = optionsRows
-    ctx.body = data;
+    ctx.body = data;//返回给前端的data是一个对象，包含了题目和选项
 })
 
 
