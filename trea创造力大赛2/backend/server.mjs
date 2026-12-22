@@ -1,5 +1,5 @@
 /**
- * 派活 · 零依赖本地后端
+ * 放心派 · 零依赖本地后端
  *
  * 启动：node backend/server.mjs
  * 然后打开 http://localhost:8787 （手机用同一 Wi-Fi 访问电脑局域网 IP:8787）
@@ -1337,7 +1337,7 @@ async function aiChat(args) {
   }
 
   const system = [
-    '你是「派活」的校园活动分工助手。',
+    '你是「放心派」的校园活动分工助手。',
     '只能依据提供的当前用户任务数据回答，不要编造任务、提交项或负责人。',
     '回答用简体中文，先给结论，再给可执行步骤；涉及材料时列出具体提交项。',
     '控制在 400 字以内。',
@@ -1520,7 +1520,7 @@ const server = createServer(async (req, res) => {
 })
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`派活后端已启动：http://localhost:${PORT}`)
+  console.log(`放心派后端已启动：http://localhost:${PORT}`)
   for (const list of Object.values(os.networkInterfaces())) {
     for (const net of list || []) {
       if (net.family === 'IPv4' && !net.internal) {

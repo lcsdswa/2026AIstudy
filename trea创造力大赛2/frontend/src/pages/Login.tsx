@@ -57,7 +57,7 @@ export default function Login() {
       <div className="scr-body">
         <div className="page-col">
           <header className="scr-head">
-            <span className="crumb">派活</span>
+            <span className="crumb">放心派</span>
             <h1 className="display">{mode === 'register' ? '注册' : '登录'}</h1>
           </header>
           <div className="rule" />
