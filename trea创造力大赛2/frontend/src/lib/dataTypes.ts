@@ -122,6 +122,8 @@ export interface Task {
   attachments?: TaskAttachment[]
   /** 总负责人驳回时填写的原因 */
   reviewNote?: string | null
+  /** 参与者提交材料时附带的说明 */
+  submitNote?: string | null
   /** 最近一次验收或驳回的时间 */
   reviewedAt?: string | null
 }

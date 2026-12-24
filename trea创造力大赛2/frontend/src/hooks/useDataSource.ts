@@ -217,6 +217,18 @@ export function useRemoveMyTaskAttachment() {
   })
 }
 
+export function useUpdateMyTaskNote() {
+  const source = useDataSource()
+  const queryClient = useQueryClient()
+  return useMutation<{ submitNote: string | null }, Error, { taskId: string; note: string }>({
+    mutationFn: (input) => source.updateMyTaskNote(input.taskId, input.note),
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({ queryKey: keys.myTask(input.taskId) })
+      invalidateMyWork(queryClient)
+    },
+  })
+}
+
 export function useActivityBundle(activityId: string | undefined, options?: { poll?: boolean }) {
   const source = useDataSource()
   return useQuery<ActivityBundle>({

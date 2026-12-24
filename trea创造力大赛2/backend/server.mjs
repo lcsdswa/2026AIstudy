@@ -475,6 +475,7 @@ function taskJson(task, base) {
     nudgeCount: task.nudgeCount ?? 0,
     reviewNote: task.reviewNote ?? null,
     reviewedAt: task.reviewedAt ?? null,
+    submitNote: task.submitNote ?? null,
     attachments: db.attachments
       .filter((attachment) => attachment.taskId === task.id)
       .map((attachment) => attachmentJson(attachment, base)),
@@ -1151,6 +1152,18 @@ function removeMyAttachment(args) {
   return removeTaskAttachment({ p_token: task.taskToken, p_attachment: args.p_attachment })
 }
 
+/** 参与者填写提交说明，供总负责人验收时参考 */
+function updateMyTaskNote(args) {
+  const user = requireUser(args.p_session)
+  const task = requireTask(args.p_task)
+  assert(isTaskAssignee(task, user), 'forbidden')
+  const note = typeof args.p_note === 'string' ? args.p_note.trim() : ''
+  assert(note.length <= 500, 'note_too_long')
+  task.submitNote = note === '' ? null : note
+  saveDb()
+  return { submitNote: task.submitNote }
+}
+
 /* ---------------------------------------------------------------- AI 小助手 */
 
 /** 只把当前用户能看到的分工与活动交给模型，避免泄露其他人的数据 */
@@ -1375,6 +1388,7 @@ const handlers = {
   get_my_task: getMyTask,
   submit_my_field: submitMyField,
   add_my_attachment: addMyAttachment,
+  update_my_task_note: updateMyTaskNote,
   remove_my_attachment: removeMyAttachment,
   list_my_activities: listMyActivities,
   create_activity: createActivity,

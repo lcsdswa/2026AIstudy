@@ -42,6 +42,7 @@ export interface DataSource {
     input: { name: string; mime: string; size: number; dataUrl: string },
   ): Promise<TaskAttachment>
   removeMyTaskAttachment(taskId: string, attachmentId: string): Promise<{ ok: boolean }>
+  updateMyTaskNote(taskId: string, note: string): Promise<{ submitNote: string | null }>
   createActivity(input: CreateActivityInput): Promise<{ activity: Activity; ownerToken: string }>
   updateActivity(input: UpdateActivityInput, ownerToken: string): Promise<Activity>
   deleteActivity(activityId: string, ownerToken: string): Promise<{ ok: boolean }>

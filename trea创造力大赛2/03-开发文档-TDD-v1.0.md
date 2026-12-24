@@ -29,7 +29,7 @@
 | 访客 | 无 | 只能打开 `/share` 只读快照 |
 
 - 登录：`login(name, studentId)` → `{ token, user }`；token 为 32 字节随机值，服务端存 `app_session`，有效期 30 天。
-- 注册：`register(name, studentId)` 校验姓名/学号格式与学号唯一后，追加到名单文件（`可登录名单.csv`、`users.json` 或 `allowed-users/可登录名单.csv`），返回与登录相同的 `{ token, user }`。
+- 注册：`register(name, studentId)` 校验姓名/学号格式与学号唯一后，追加到名单文件（默认根目录 `可登录名单.csv`，可用 `USERS_FILE` 指向别处；仅当该文件不存在时才读取 `USERS_DIR` 下的名单），返回与登录相同的 `{ token, user }`。
 - 前端 token 存 `sessionStorage`（每个标签页独立），刷新保持、新开标签页重新登录；退出时调用 `logout`。
 - 后端每个 RPC 通过 `p_session` 重新取用户；失效返回 401 `unauthorized`，前端清会话回登录页。
 - 旧 `owner_token` / `task_token` 仅用于历史活动与历史链接；新流程不签发提交链接。
@@ -80,7 +80,7 @@ backend/
 activities(id, title, kind, startsAt, endsAt, note, ownerToken, ownerUserId, status, archivedAt, createdAt)
 departments(id, activityId, name, sort, headcount)
 tasks(id, activityId, departmentId, seq, title, assigneeName, assigneeNames[],
-      assigneeContact, dueAt, status, taskToken, nudgeCount, reviewNote, reviewedAt)
+      assigneeContact, dueAt, status, taskToken, nudgeCount, reviewNote, reviewedAt, submitNote)
 fields(id, taskId, label, type, required, active, sort)
 submissions(id, taskId, fieldId, valueText, fileUrl, status, submittedAt)
 attachments(id, taskId, name, mime, size, path, uploadedAt, uploaderUserId)
@@ -103,6 +103,7 @@ messages(id, userId, activityId, taskId, type, title, body, createdAt, readAt)
 - 所有表开启 RLS，不建 permissive policy；访问只经 `SECURITY DEFINER` RPC。
 - `app_user` 是唯一登录名单；学号唯一。
 - `app_message.type` 限定 `upload` / `rejected` / `accepted`。
+- `update_my_task_note` 与 `ai_chat` 目前只在本地 Node 后端实现，004 迁移尚未包含对应 RPC；启用 Supabase 数据源前需要补 SQL 或 Edge Function。
 - 004 的 `login` 返回 `student_id_not_found` / `name_mismatch`，便于定位。
 
 ## 5. RPC 协议
@@ -123,6 +124,7 @@ messages(id, userId, activityId, taskId, type, title, body, createdAt, readAt)
 | `submit_my_field` | `p_session`, `p_task`, `p_field`, `p_value_text`, `p_file_url` | 文本提交 |
 | `add_my_attachment` | `p_session`, `p_task`, `p_name`, `p_mime`, `p_size`, `p_data_url` | 上传材料 |
 | `remove_my_attachment` | `p_session`, `p_task`, `p_attachment` | 删除自己的材料 |
+| `update_my_task_note` | `p_session`, `p_task`, `p_note` | 保存提交说明，≤500 字，空字符串表示清除 |
 | `list_messages` | `p_session` | 我的消息 |
 | `mark_messages_read` | `p_session` | 全部标已读 |
 | `ai_chat` | `p_session`, `p_message`, `p_history` | 读取本人分工/活动并对话；返回 `{ reply, configured, fallback }` |
@@ -239,6 +241,7 @@ AI 请求发往 `<AI_BASE_URL>/chat/completions`。后端会附带当前用户�
 6. 未登录窗口打开 `/share?d=...` 只读，无按钮。
 7. 首页 AI 小助手能读到本人分工；未配置 Key 时返回本地分析，配置后返回模型回答。
 8. 线上 `https://37opw8fqyvttcyqv9h2.traesite.cn` 能登录，AI 小助手返回 `configured=true, fallback=false`。
+9. 参与者能保存提交说明（≤500 字），总负责人验收弹窗中可见；清空说明后不再显示。
 9. 删除测试活动后，`db.json` 无残留分工/附件/消息，`uploads` 无孤儿文件。
 
 ## 12. 已知限制

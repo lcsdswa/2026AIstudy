@@ -165,6 +165,13 @@ export function TaskReviewSheet({
             )}
           </section>
 
+          {task.submitNote ? (
+            <section className="sheet-sec">
+              <h3 className="h3">提交说明</h3>
+              <p className="small soft">{task.submitNote}</p>
+            </section>
+          ) : null}
+
           {canOperate ? (
             <section className="sheet-sec">
               <label className="label" htmlFor="review-note">

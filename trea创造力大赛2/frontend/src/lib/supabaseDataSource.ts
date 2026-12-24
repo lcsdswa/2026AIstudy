@@ -316,6 +316,14 @@ export const supabaseDataSource: DataSource = {
     })
   },
 
+  async updateMyTaskNote(taskId: string, note: string): Promise<{ submitNote: string | null }> {
+    return rpc<{ submitNote: string | null }>('update_my_task_note', {
+      ...sessionArgs(),
+      p_task: taskId,
+      p_note: note,
+    })
+  },
+
   async createActivity(input: CreateActivityInput): Promise<{ activity: Activity; ownerToken: string }> {
     return rpc<{ activity: Activity; ownerToken: string }>('create_activity_as_user', {
       ...sessionArgs(),

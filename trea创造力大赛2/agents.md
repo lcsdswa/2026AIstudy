@@ -2,7 +2,7 @@
 
 本文件是 AI 编码代理进入本仓库时的统一约定。**先读本文件，再改代码**。实现与本文冲突时，以本文和当前代码为准，并同步回改 4 份规格文档。
 
-最后核对：2026-12-13 · 对应当前可运行版本（根目录名单 + 登录页注册 + 本地 Node 后端 + AI 小助手接入 DeepSeek + TRAE 公网部署 + 只读活动链接）。
+最后核对：2026-12-23 · 对应当前可运行版本（产品名「放心派」；根目录名单 + 登录页注册 + 本地 Node 后端 + 提交说明 + AI 小助手接入 DeepSeek + TRAE 公网部署 + 只读活动链接）。
 
 ## 一、项目概览
 
@@ -18,7 +18,7 @@
 
 - 登录：只有名单内的「姓名 + 学号」能登录；姓名与学号必须来自同一行。登录页可注册新账号，注册写入名单后自动登录。
 - 总负责人：创建活动的人就是总负责人，按账号判定，可改名、删除、分工、验收。
-- 参与者：被写进分工负责人姓名的人，登录后首页出现「我的分工」；可上传材料、重新提交。
+- 参与者：被写进分工负责人姓名的人，登录后首页出现「我的分工」；可上传材料、填写提交说明、重新提交。
 - 消息：退回/验收写进每位负责人自己的账号；参与者上传后给总负责人写一条未读提醒。
 - 活动链接：`/#/share?d=...` 是**公开只读快照**，未登录也能看，页面上没有任何操作按钮。
 - AI 小助手：首页右下角入口，可对话并读取当前账号的分工/负责活动；后端只把当前用户可见的数据交给模型。已接入 DeepSeek，线上与本地均可返回真实模型回答。
@@ -150,7 +150,7 @@ backend/
 | --- | --- |
 | `activities` | id, title, kind, startsAt, endsAt, note, ownerToken, ownerUserId, status, archivedAt |
 | `departments` | id, activityId, name, sort, headcount |
-| `tasks` | id, activityId, departmentId, seq, title, assigneeName, assigneeNames[], dueAt, status, reviewNote, reviewedAt |
+| `tasks` | id, activityId, departmentId, seq, title, assigneeName, assigneeNames[], dueAt, status, reviewNote, reviewedAt, submitNote |
 | `fields` | id, taskId, label, type, required, active, sort |
 | `submissions` | id, taskId, fieldId, valueText, fileUrl, status, submittedAt |
 | `attachments` | id, taskId, name, mime, size, path, uploadedAt, uploaderUserId |
@@ -181,7 +181,7 @@ backend/
 ## 九、RPC 与消息
 
 - 登录：`login` / `register` / `me` / `logout`。
-- 我的：`list_my_activities` / `list_my_tasks` / `get_my_task` / `submit_my_field` / `add_my_attachment` / `remove_my_attachment`。
+- 我的：`list_my_activities` / `list_my_tasks` / `get_my_task` / `submit_my_field` / `add_my_attachment` / `remove_my_attachment` / `update_my_task_note`。
 - 消息：`list_messages` / `mark_messages_read`。
 - AI：`ai_chat`（`p_session`、`p_message`、`p_history`）；后端自动附带当前用户分工与负责活动。
 - 负责人：`create_activity_as_user` / `get_activity_as_user` / `update_activity_as_user` / `delete_activity_as_user` / `upsert_task_as_user` / `delete_task_as_user` / `accept_task_as_user` / `reject_task_as_user`。

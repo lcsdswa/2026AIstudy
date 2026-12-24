@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AttachmentList } from '@/components/TaskReviewSheet'
 import {
@@ -10,6 +10,7 @@ import {
   useSubmitField,
   useSubmitMyField,
   useTaskDetail,
+  useUpdateMyTaskNote,
 } from '@/hooks/useDataSource'
 import { formatDue } from '@/lib/format'
 import type { Submission, TaskField } from '@/lib/dataTypes'
@@ -49,6 +50,7 @@ export default function Join() {
   const addMyAttachment = useAddMyTaskAttachment()
   const removeAttachment = useRemoveTaskAttachment()
   const removeMyAttachment = useRemoveMyTaskAttachment()
+  const saveNote = useUpdateMyTaskNote()
 
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -57,6 +59,15 @@ export default function Join() {
   const [localSubmittedAt, setLocalSubmittedAt] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [noteDraft, setNoteDraft] = useState<string | null>(null)
+  const [noteError, setNoteError] = useState<string | null>(null)
+  const [noteSaved, setNoteSaved] = useState(false)
+
+  useEffect(() => {
+    setNoteDraft(null)
+    setNoteSaved(false)
+    setNoteError(null)
+  }, [taskId])
 
   const detail = detailQuery.data
   const attachments = detail?.task.attachments ?? []
@@ -65,6 +76,20 @@ export default function Join() {
   const submissionByField = new Map<string, Submission>(
     detail ? detail.submissions.map((submission) => [submission.fieldId, submission]) : [],
   )
+  const noteValue = noteDraft ?? detail?.task.submitNote ?? ''
+
+  async function handleSaveNote(): Promise<void> {
+    if (taskId === undefined) return
+    setNoteSaved(false)
+    setNoteError(null)
+    try {
+      const result = await saveNote.mutateAsync({ taskId, note: noteValue })
+      setNoteDraft(result.submitNote ?? '')
+      setNoteSaved(true)
+    } catch {
+      setNoteError('数据异常，请稍后重试')
+    }
+  }
 
   function valueFor(field: TaskField): string {
     if (values[field.id] !== undefined) return values[field.id]
@@ -264,6 +289,47 @@ export default function Join() {
                     </div>
                   ) : null}
                 </section>
+
+                {taskId !== undefined && !reviewed ? (
+                  <section className="sheet-sec">
+                    <h2 className="h2">提交说明</h2>
+                    <div className="field">
+                      <label className="label" htmlFor="submit-note">
+                        给负责人看的说明（可选）
+                      </label>
+                      <textarea
+                        id="submit-note"
+                        className="input textarea"
+                        rows={3}
+                        maxLength={500}
+                        value={noteValue}
+                        onChange={(event) => {
+                          setNoteDraft(event.target.value)
+                          setNoteSaved(false)
+                        }}
+                      />
+                      <p className="due-line">
+                        {noteSaved ? '已保存' : '简单说明交了什么、需要注意什么，负责人验收时会看到'}
+                      </p>
+                      {noteError ? <p className="field-error">{noteError}</p> : null}
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-block"
+                        disabled={saveNote.isPending}
+                        onClick={() => void handleSaveNote()}
+                      >
+                        {saveNote.isPending ? '正在保存…' : '保存说明'}
+                      </button>
+                    </div>
+                  </section>
+                ) : null}
+
+                {reviewed && detail.task.submitNote ? (
+                  <section className="sheet-sec">
+                    <h2 className="h2">提交说明</h2>
+                    <p className="small soft">{detail.task.submitNote}</p>
+                  </section>
+                ) : null}
 
                 {detail.fields.length > 0 ? <h2 className="h2">提交内容</h2> : null}
 

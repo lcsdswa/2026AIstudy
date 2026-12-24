@@ -767,6 +767,17 @@ export const localDataSource: DataSource = {
     return { ok: true }
   },
 
+  async updateMyTaskNote(taskId: string, note: string): Promise<{ submitNote: string | null }> {
+    const db = readDb()
+    const user = requireSessionUser(db)
+    const task = requireMyTask(db, taskId, user)
+    const trimmed = note.trim()
+    if (trimmed.length > 500) throw new Error('说明不要超过 500 字')
+    task.submitNote = trimmed === '' ? null : trimmed
+    persist(db)
+    return { submitNote: task.submitNote ?? null }
+  },
+
   async createActivity(input: CreateActivityInput): Promise<{ activity: Activity; ownerToken: string }> {
     const db = readDb()
     const startsAt = input.startsAt ?? null
