@@ -6,18 +6,16 @@ import { createInterface } from 'node:readline'
 import { weatherTool } from './tools/utility-tools.ts'
 import { agentLoop } from './agent/loop.ts'
 
-
-const qwen = createOpenAI(
-    {
-        baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-        apiKey: process.env.DASHSCOPE_API_KEY,
-    })
+const qwen = createOpenAI({
+    baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    apiKey: process.env.DASHSCOPE_API_KEY,
+})
 
 const model = process.env.DASHSCOPE_API_KEY ? qwen.chat('qwen3.8-27b') : createMockModel()
 
 const rl = createInterface({
-    input: process.stdin,// 从标准输入读取
-    output: process.stdout,// 输出到标准输出
+    input: process.stdin,  // 从标准输入读取
+    output: process.stdout, // 输出到标准输出
 })
 
 const messages: ModelMessage[] = []
