@@ -1,15 +1,22 @@
 import { streamText, type ModelMessage } from 'ai'
 import { detect, recordCall, recordResult, resetHistory } from './loop-detection.ts'
 import { sleep, calculateDelay, isRetryable } from './retry.ts'
+import { ToolRegistry } from '../tools/tool-registry.ts'
 
 const MAX_STEPS = 50  // 最大循环次数
 const MAX_RETRIES = 3  // 最大重试次数
 
+export interface BudgetState {
+    usder: number
+    limit: number
+}
+
 export async function agentLoop(
     model: any,
-    tools: any,
+    registry: ToolRegistry,
     messages: ModelMessage[],
     system: string,
+    budget: BudgetState
 ) {
     let step = 0  // 当前循环次数
     resetHistory()
@@ -17,21 +24,12 @@ export async function agentLoop(
     while (step < MAX_STEPS) {
         step++
         console.log(`\n ----step ${step} ----`);
-
-        // const result = streamText({
-        //   model: model as any,
-        //   system,
-        //   messages,
-        //   tools,
-        //   maxRetries: 0
-        // })
-
         let hasToolCall = false
         let fullText = ''
         let shouldBreak = false
         let lastToolCall: { name: string, input: unknown } | null = null
         let stepResponse: Awaited<ReturnType<typeof streamText>['response']>
-
+        let stepUsage: any
         // 步骤重试
         for (let attempt = 1; ; attempt++) {
             try {
@@ -39,7 +37,7 @@ export async function agentLoop(
                     model: model as any,
                     system,
                     messages,
-                    tools,
+                    tools: registry.toAISDKFormat(),//保证每个工具都符合AISDK格式要求
                     maxRetries: 0
                 })
 
@@ -81,6 +79,7 @@ export async function agentLoop(
                 }
 
                 stepResponse = await result.response  // 等待模型返回完整结果
+                stepUsage = await result.usage//模型返回内容自带的token消耗情况
                 break
             } catch (error) {
                 if (attempt > MAX_RETRIES || !isRetryable(error)) throw error
@@ -103,6 +102,17 @@ export async function agentLoop(
         // 拿到这一步的完整结果，追加到消息历史
         const stepMessages = stepResponse.messages
         messages.push(...stepMessages)
+
+        //token预算追踪：budget 由调用方持有，每一轮循环要持续累计
+        const inp = typeof stepUsage?.inputTokens === 'number' ? stepUsage.inputTokens : (stepUsage?.inputTokens?.total ?? 0)
+        const out = typeof stepUsage?.outputTokens === 'number' ? stepUsage.outputTokens : (stepUsage?.outputTokens?.total ?? 0)
+        budget.usder += inp + out
+        const pct = Math.round(budget.usder / budget.limit * 100)
+        console.log(`[Token] 已使用 ${budget.usder} / ${budget.limit}，${pct}%`);
+        if (budget.usder >= budget.limit) {
+            console.log(`\n [Token] 已超过预算 ${budget.limit}，强制停止]`);
+            break
+        }
 
         // 退出条件：模型没有再需要调用的工具了
         if (!hasToolCall) {
